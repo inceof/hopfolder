@@ -11,7 +11,7 @@ A small Windows tool that saves you the second trip through the same folder tree
 <em>Klasör Geçiş</em> is Turkish for “folder switch”.</p>
 
 <p align="center">
-  <a href="https://github.com/inceof/klasor-gecis/releases/tag/v0.5.4"><img src="https://img.shields.io/badge/Download-v0.5.4%20Preview-008c76?style=for-the-badge" alt="Download v0.5.4 preview"></a>
+  <a href="https://github.com/inceof/klasor-gecis/releases/tag/v0.5.5"><img src="https://img.shields.io/badge/Download-v0.5.5%20Preview-008c76?style=for-the-badge" alt="Download v0.5.5 preview"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4b5563?style=for-the-badge" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64">
 </p>
@@ -38,15 +38,15 @@ Press **Ctrl+G**, or click the folder bar that Klasör Geçiş attaches to the d
 
 ## Download
 
-**v0.5.4 · Public preview · Windows x64**
+**v0.5.5 · Public preview · Windows x64**
 
 | Option | Link |
 | --- | --- |
-| Installer: per-user setup, no administrator rights required | [Download Setup EXE](https://github.com/inceof/klasor-gecis/releases/download/v0.5.4/KlasorGecis_Setup_0.5.4_x64.exe) |
-| Portable: extract all files, then run `KlasorGecis.exe` | [Download Portable ZIP](https://github.com/inceof/klasor-gecis/releases/download/v0.5.4/KlasorGecis-0.5.4-win-x64-portable.zip) |
-| Release notes and SHA-256 checksums | [View release](https://github.com/inceof/klasor-gecis/releases/tag/v0.5.4) |
+| Installer: per-user setup, no administrator rights required | [Download Setup EXE](https://github.com/inceof/klasor-gecis/releases/download/v0.5.5/KlasorGecis_Setup_0.5.5_x64.exe) |
+| Portable: extract all files, then run `KlasorGecis.exe` | [Download Portable ZIP](https://github.com/inceof/klasor-gecis/releases/download/v0.5.5/KlasorGecis-0.5.5-win-x64-portable.zip) |
+| Release notes and SHA-256 checksums | [View release](https://github.com/inceof/klasor-gecis/releases/tag/v0.5.5) |
 
-The .NET runtime is included, so there is nothing else to install. The preview files are **not code-signed**; check them against the published [SHA-256 checksums](https://github.com/inceof/klasor-gecis/releases/download/v0.5.4/SHA256SUMS.txt) and keep the included license files. Because they are unsigned, Windows SmartScreen may show a warning when you run them.
+The .NET runtime is included, so there is nothing else to install. The preview files are **not code-signed**; check them against the published [SHA-256 checksums](https://github.com/inceof/klasor-gecis/releases/download/v0.5.5/SHA256SUMS.txt) and keep the included license files. Because they are unsigned, Windows SmartScreen may show a warning when you run them.
 
 ## Features
 

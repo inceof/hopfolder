@@ -13,8 +13,8 @@ Upstream: https://github.com/dotnet/runtime/tree/v10.0.16,
 https://github.com/dotnet/winforms/tree/v10.0.16,
 https://github.com/dotnet/wpf/tree/v10.0.16.
 
-This describes the current source build target. The v0.5.4 downloads contain
-runtime 10.0.15 and the older v0.5.0 downloads contain runtime 10.0.8.
+This describes the current source build target and the v0.5.5 downloads. The
+older v0.5.4 downloads contain runtime 10.0.15 and v0.5.0 contains 10.0.8.
 
 The installer is built using Inno Setup 6.7.3. Its license and translator
 credits are distributed in licenses/installer/ and, in the source package,

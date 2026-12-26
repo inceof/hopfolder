@@ -10,7 +10,7 @@
 Aynı klasör yolunu ikinci kez aramaktan kurtaran küçük bir Windows aracı.</p>
 
 <p align="center">
-  <a href="https://github.com/inceof/klasor-gecis/releases/tag/v0.5.4"><img src="https://img.shields.io/badge/%C4%B0ndir-v0.5.4%20%C3%96n%20s%C3%BCr%C3%BCm-008c76?style=for-the-badge" alt="v0.5.4 ön sürümünü indir"></a>
+  <a href="https://github.com/inceof/klasor-gecis/releases/tag/v0.5.5"><img src="https://img.shields.io/badge/%C4%B0ndir-v0.5.5%20%C3%96n%20s%C3%BCr%C3%BCm-008c76?style=for-the-badge" alt="v0.5.5 ön sürümünü indir"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/Lisans-MIT-4b5563?style=for-the-badge" alt="MIT lisansı"></a>
   <img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64">
 </p>
@@ -39,15 +39,15 @@ Proje klasörünüz Dosya Gezgini'nde açık. Başka bir uygulamaya geçip **Far
 
 ## İndir
 
-**v0.5.4 · Herkese açık ön sürüm · Windows x64**
+**v0.5.5 · Herkese açık ön sürüm · Windows x64**
 
 | Seçenek | Bağlantı |
 | --- | --- |
-| Kurulum: yalnızca sizin kullanıcı hesabınıza kurulur, yönetici izni gerektirmez | [Kurulum EXE'sini indir](https://github.com/inceof/klasor-gecis/releases/download/v0.5.4/KlasorGecis_Setup_0.5.4_x64.exe) |
-| Taşınabilir: bütün dosyaları çıkarın, `KlasorGecis.exe` dosyasını çalıştırın | [Taşınabilir ZIP'i indir](https://github.com/inceof/klasor-gecis/releases/download/v0.5.4/KlasorGecis-0.5.4-win-x64-portable.zip) |
-| Sürüm notları ve SHA-256 özetleri | [Sürümü görüntüle](https://github.com/inceof/klasor-gecis/releases/tag/v0.5.4) |
+| Kurulum: yalnızca sizin kullanıcı hesabınıza kurulur, yönetici izni gerektirmez | [Kurulum EXE'sini indir](https://github.com/inceof/klasor-gecis/releases/download/v0.5.5/KlasorGecis_Setup_0.5.5_x64.exe) |
+| Taşınabilir: bütün dosyaları çıkarın, `KlasorGecis.exe` dosyasını çalıştırın | [Taşınabilir ZIP'i indir](https://github.com/inceof/klasor-gecis/releases/download/v0.5.5/KlasorGecis-0.5.5-win-x64-portable.zip) |
+| Sürüm notları ve SHA-256 özetleri | [Sürümü görüntüle](https://github.com/inceof/klasor-gecis/releases/tag/v0.5.5) |
 
-.NET çalışma zamanı pakete dahildir; ayrıca bir şey kurmanız gerekmez. Ön sürüm dosyaları **dijital olarak imzalanmamıştır**; yayımlanan [SHA-256 özetleriyle](https://github.com/inceof/klasor-gecis/releases/download/v0.5.4/SHA256SUMS.txt) doğrulayın ve paketteki lisans dosyalarını saklayın. İmzasız oldukları için çalıştırırken Windows SmartScreen uyarı gösterebilir.
+.NET çalışma zamanı pakete dahildir; ayrıca bir şey kurmanız gerekmez. Ön sürüm dosyaları **dijital olarak imzalanmamıştır**; yayımlanan [SHA-256 özetleriyle](https://github.com/inceof/klasor-gecis/releases/download/v0.5.5/SHA256SUMS.txt) doğrulayın ve paketteki lisans dosyalarını saklayın. İmzasız oldukları için çalıştırırken Windows SmartScreen uyarı gösterebilir.
 
 ## Özellikler
 

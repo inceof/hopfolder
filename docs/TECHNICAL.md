@@ -13,7 +13,7 @@ The installer language and saved application language are independent. Choose th
 ### Build and validation
 To build on Windows, install .NET SDK 10.0.300 and run `./build.ps1` in PowerShell.
 The current source targets .NET runtime **10.0.16** independently of that SDK.
-The v0.5.4 downloads contain **10.0.15**; the older v0.5.0 downloads contain **10.0.8**.
+The v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
 To validate a new local candidate without overwriting release files, use a new
 absolute direct child of the project's existing `verification` directory:
 
@@ -32,7 +32,8 @@ requires Inno Setup 6; compile `installer/KlasorGecis.iss` after building the EX
 Custom file pickers, elevated targets, real network shares and mixed-DPI setups
 may behave differently. Controlled Windows Sandbox install/reinstall/uninstall
 and 0.4.0-to-0.5.0 upgrade checks passed; an upgrade from the published 0.5.0
-setup to 0.5.4 passed as well. The final notice-only 0.5.0 setup rebuild
+setup to 0.5.4 and from a running 0.5.4 to 0.5.5 passed as well. When the app
+is running, setup closes it, which can take about 30 seconds. The final notice-only 0.5.0 setup rebuild
 was checked by extracting and matching its files. Visual installer, physical
 device/accessibility and native-speaker translation review remain unvalidated. See the Turkish development
 instructions below for test commands. Source code is [MIT licensed](../LICENSE);
@@ -85,7 +86,7 @@ Windows x64 ve **.NET SDK 10.0.300** gerekir (`global.json`). Proje klasöründe
 ```
 
 Güncel kaynak runtime hedefi **10.0.16**, derleme SDK'sı **10.0.300**'dür.
-v0.5.4 indirmeleri **10.0.15**, eski v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
+v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
 
 ```powershell
 .\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.16 Example"

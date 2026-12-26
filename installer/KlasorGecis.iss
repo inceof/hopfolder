@@ -1,5 +1,5 @@
 #define AppName "Klasör Geçiş"
-#define AppVersion "0.5.4"
+#define AppVersion "0.5.5"
 #define AppFileName "KlasorGecis.exe"
 #define RootDir AddBackslash(SourcePath) + ".."
 #define OutputFolder RootDir + "\release\setup"
@@ -31,7 +31,9 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ShowLanguageDialog=yes
-CloseApplications=yes
+; Versions up to 0.5.5 stay running when Restart Manager asks them to close, which
+; aborted an upgrade over a running copy. Close it once that request times out.
+CloseApplications=force
 RestartApplications=no
 VersionInfoVersion={#AppVersion}.0
 VersionInfoDescription=Klasör Geçiş Windows x64 Setup
