@@ -266,9 +266,11 @@ try {
         # NuGet still needs the SDK's reference-pack metadata to prune packages during restore.
         "-p:PrunePackageTargetingPackRoots=$($sdkProperties.NetCoreTargetingPackRoot)"
     )
+    # The app stays resident: compressed bundles start slower and keep the unpacked
+    # assemblies in private memory. The installer compresses the EXE by itself.
     & $dotnetPath publish $appProject -c Release -r win-x64 --self-contained true `
         @packProperties -p:PublishSingleFile=true `
-        -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
+        -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=false `
         @appArtifacts -o $publishDirectory -clp:Summary *> (Join-Path $runRoot 'app-publish.log')
     $steps.appPublish = $LASTEXITCODE
     if ($steps.appPublish -ne 0) { throw "App publish failed: $($steps.appPublish); see app-publish.log" }
