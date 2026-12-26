@@ -12,13 +12,13 @@ The installer language and saved application language are independent. Choose th
 
 ### Build and validation
 To build on Windows, install .NET SDK 10.0.300 and run `./build.ps1` in PowerShell.
-The current source targets .NET runtime **10.0.15** independently of that SDK.
-The v0.5.4 downloads contain the same runtime; the older v0.5.0 downloads contain **10.0.8**.
+The current source targets .NET runtime **10.0.16** independently of that SDK.
+The v0.5.4 downloads contain **10.0.15**; the older v0.5.0 downloads contain **10.0.8**.
 To validate a new local candidate without overwriting release files, use a new
 absolute direct child of the project's existing `verification` directory:
 
 ```powershell
-.\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.15 Example"
+.\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.16 Example"
 ```
 
 An existing candidate, source/release path, or checksum-mode combination is
@@ -84,11 +84,11 @@ Windows x64 ve **.NET SDK 10.0.300** gerekir (`global.json`). Proje klasöründe
 .\build.ps1
 ```
 
-Güncel kaynak runtime hedefi **10.0.15**, derleme SDK'sı **10.0.300**'dür.
-v0.5.4 indirmeleri aynı runtime'ı, eski v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
+Güncel kaynak runtime hedefi **10.0.16**, derleme SDK'sı **10.0.300**'dür.
+v0.5.4 indirmeleri **10.0.15**, eski v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
 
 ```powershell
-.\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.15 Example"
+.\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.16 Example"
 ```
 
 Yeni, tam yol `verification` klasörünün doğrudan altında olmalıdır. Mevcut

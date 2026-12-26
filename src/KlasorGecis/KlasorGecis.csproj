@@ -12,7 +12,7 @@
     <Version>0.5.4</Version>
     <Description>Açık Explorer klasörüne dosya penceresinden geçiş</Description>
     <PublishTrimmed>false</PublishTrimmed>
-    <RuntimeFrameworkVersion>10.0.15</RuntimeFrameworkVersion>
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="Translations.json" />
