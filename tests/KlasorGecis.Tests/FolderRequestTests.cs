@@ -18,16 +18,16 @@ internal static class FolderRequestTests
                 checker.CheckAsync(request.Path, CancellationToken.None).GetAwaiter().GetResult() == FolderAvailabilityStatus.Directory &&
                 FolderRequest.Saved(FolderOrigin.Favorite, "shell:Downloads") is null;
         }));
-        check("timed out filesystem call keeps its one worker slot occupied", () =>
+        check("timed out filesystem call keeps its one worker slot occupied and says so", () =>
         {
             using var release = new ManualResetEventSlim();
             int calls = 0;
-            using var checker = new FolderAvailability(_ => { Interlocked.Increment(ref calls); release.Wait(); return FolderAvailabilityStatus.Directory; });
+            using var checker = new FolderAvailability(_ => { Interlocked.Increment(ref calls); release.Wait(); return FolderAvailabilityStatus.Directory; }, _ => true);
             try
             {
                 var first = checker.CheckAsync(@"D:\One", CancellationToken.None).GetAwaiter().GetResult();
                 var second = checker.CheckAsync(@"D:\Two", CancellationToken.None).GetAwaiter().GetResult();
-                return first == FolderAvailabilityStatus.TimedOut && second == FolderAvailabilityStatus.Unavailable && calls == 1 && checker.MaximumConcurrentChecks == 1;
+                return first == FolderAvailabilityStatus.TimedOut && second == FolderAvailabilityStatus.Busy && calls == 1 && checker.MaximumConcurrentChecks == 1;
             }
             finally { release.Set(); }
         });
@@ -47,8 +47,8 @@ internal static class FolderRequestTests
         }));
         check("filesystem access errors are visible and do not leave a worker occupied", () =>
         {
-            using var checker = new FolderAvailability(_ => throw new UnauthorizedAccessException());
-            return checker.CheckAsync(@"D:\Denied", CancellationToken.None).GetAwaiter().GetResult() == FolderAvailabilityStatus.Unavailable &&
+            using var checker = new FolderAvailability(path => throw (path.EndsWith("Denied") ? new UnauthorizedAccessException() : new IOException()));
+            return checker.CheckAsync(@"D:\Denied", CancellationToken.None).GetAwaiter().GetResult() == FolderAvailabilityStatus.AccessDenied &&
                 checker.CheckAsync(@"D:\Other", CancellationToken.None).GetAwaiter().GetResult() == FolderAvailabilityStatus.Unavailable && checker.MaximumConcurrentChecks == 1;
         });
     }

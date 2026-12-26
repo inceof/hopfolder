@@ -39,6 +39,18 @@ internal static class CoreRules
         { return false; }
     }
 
+    /// <summary>
+    /// Sizes the row with its own window scale: a DPI-unaware dialog reports 96 on any monitor.
+    /// The row learns another monitor's scale only by moving there, so it may be placed twice.
+    /// </summary>
+    internal static void AttachBar(Rectangle dialog, Rectangle workingArea, Func<int> barDpi, Action<Rectangle> attach)
+    {
+        int dpi = barDpi();
+        attach(PlaceBar(dialog, workingArea, dpi));
+        int moved = barDpi();
+        if (moved != dpi) attach(PlaceBar(dialog, workingArea, moved));
+    }
+
     public static Rectangle PlaceBar(Rectangle dialog, Rectangle workingArea, int dpi)
     {
         if (workingArea.Width <= 0 || workingArea.Height <= 0) return Rectangle.Empty;

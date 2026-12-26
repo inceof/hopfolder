@@ -183,6 +183,38 @@
     "ar": "هذا الموقع ليس مجلدًا يمكن الوصول إليه؛ لم يتم التبديل.",
     "tr": "Bu konum erişilebilir bir klasör değil; geçiş yapılmadı."
   },
+  "Klasör bulunamadı; geçiş yapılmadı.": {
+    "en": "Folder not found; no switch was made.",
+    "zh-CN": "找不到文件夹；未切换。",
+    "hi": "फ़ोल्डर नहीं मिला; बदलाव नहीं हुआ।",
+    "es": "No se encontró la carpeta; no se realizó el cambio.",
+    "ar": "لم يتم العثور على المجلد؛ لم يتم التبديل.",
+    "tr": "Klasör bulunamadı; geçiş yapılmadı."
+  },
+  "Bu klasöre erişim izni yok; geçiş yapılmadı.": {
+    "en": "You don't have permission to access this folder; no switch was made.",
+    "zh-CN": "没有访问此文件夹的权限；未切换。",
+    "hi": "इस फ़ोल्डर तक पहुँचने की अनुमति नहीं है; बदलाव नहीं हुआ।",
+    "es": "No tiene permiso para acceder a esta carpeta; no se realizó el cambio.",
+    "ar": "ليس لديك إذن للوصول إلى هذا المجلد؛ لم يتم التبديل.",
+    "tr": "Bu klasöre erişim izni yok; geçiş yapılmadı."
+  },
+  "Klasör konumu yanıt vermiyor; geçiş yapılmadı.": {
+    "en": "The folder location is not responding; no switch was made.",
+    "zh-CN": "文件夹位置没有响应；未切换。",
+    "hi": "फ़ोल्डर का स्थान जवाब नहीं दे रहा; बदलाव नहीं हुआ।",
+    "es": "La ubicación de la carpeta no responde; no se realizó el cambio.",
+    "ar": "موقع المجلد لا يستجيب؛ لم يتم التبديل.",
+    "tr": "Klasör konumu yanıt vermiyor; geçiş yapılmadı."
+  },
+  "Önceki konum hâlâ yanıt vermiyor; biraz sonra tekrar deneyin.": {
+    "en": "The previous location is still not responding; try again shortly.",
+    "zh-CN": "上一个位置仍没有响应；请稍后重试。",
+    "hi": "पिछला स्थान अब भी जवाब नहीं दे रहा; थोड़ी देर बाद फिर कोशिश करें।",
+    "es": "La ubicación anterior sigue sin responder; inténtelo de nuevo en breve.",
+    "ar": "الموقع السابق لا يزال لا يستجيب؛ حاول مرة أخرى بعد قليل.",
+    "tr": "Önceki konum hâlâ yanıt vermiyor; biraz sonra tekrar deneyin."
+  },
   "Kaynak veya dosya penceresi değişti; tekrar deneyin.": {
     "en": "The source or file dialog changed; try again.",
     "zh-CN": "源或文件对话框已更改；请重试。",

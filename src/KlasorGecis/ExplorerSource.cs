@@ -14,6 +14,12 @@ internal interface IExplorerSource : IDisposable
 {
     Task<IReadOnlyList<FolderLocation>> GetFoldersAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<FolderLocation>> GetFreshFoldersAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Reads only as many of these windows, in order, as needed to verify one folder.
+    /// Null means this shortcut was inconclusive and the caller needs a complete fresh read.
+    /// </summary>
+    Task<FolderLocation?> GetFreshFolderAsync(IReadOnlyList<nint> windows, CancellationToken cancellationToken) =>
+        Task.FromResult<FolderLocation?>(null);
 }
 
 internal sealed class ExplorerSource : IExplorerSource
@@ -26,8 +32,11 @@ internal sealed class ExplorerSource : IExplorerSource
 
     private readonly object gate = new();
     private readonly Thread worker;
+    private readonly Func<IReadOnlyList<nint>?, IReadOnlyList<FolderLocation>> read;
     private Control? dispatcher;
     private TaskCompletionSource<IReadOnlyList<FolderLocation>>? request;
+    // Set with a request that reads only these windows; its result is never a complete list.
+    private IReadOnlyList<nint>? requestedWindows;
     private Task<IReadOnlyList<FolderLocation>>? observedRequest;
     private volatile bool disposed;
     private bool unavailable;
@@ -37,8 +46,10 @@ internal sealed class ExplorerSource : IExplorerSource
         Interlocked.Read(ref scanTicks) * 1000d / Stopwatch.Frequency,
         Volatile.Read(ref maxActiveScans), worker.IsAlive ? 1 : 0);
 
-    public ExplorerSource()
+    public ExplorerSource() : this(null) { }
+    internal ExplorerSource(Func<IReadOnlyList<nint>?, IReadOnlyList<FolderLocation>>? read)
     {
+        this.read = read ?? Read;
         worker = new Thread(WorkerMain) { IsBackground = true, Name = "Explorer source STA" };
         worker.SetApartmentState(ApartmentState.STA);
         worker.Start();
@@ -56,18 +67,21 @@ internal sealed class ExplorerSource : IExplorerSource
             if (unavailable)
                 return Task.FromException<IReadOnlyList<FolderLocation>>(new InvalidOperationException(Localizer.T("Explorer okuyucusu kullanılamıyor; programı yeniden başlatın.")));
 
-            // Keep this slot occupied until the actual COM call returns, even if
-            // every caller times out or cancels its own wait.
-            if (request is null)
-            {
-                request = new(TaskCreationOptions.RunContinuationsAsynchronously);
-                observedRequest = WaitForSnapshotAsync(request.Task);
-                if (dispatcher is not null && !PostScan())
-                    return observedRequest!;
-            }
-            snapshot = observedRequest!;
+            if (requestedWindows is not null) return GetFreshFoldersAsync(cancellationToken);
+            snapshot = request is null ? StartRequest(null) : observedRequest!;
         }
         return cancellationToken.CanBeCanceled ? snapshot.WaitAsync(cancellationToken) : snapshot;
+    }
+
+    // The caller holds gate and the slot is free. Keep the slot occupied until the
+    // actual COM call returns, even if every caller times out or cancels its own wait.
+    private Task<IReadOnlyList<FolderLocation>> StartRequest(IReadOnlyList<nint>? windows)
+    {
+        request = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        requestedWindows = windows;
+        var observed = observedRequest = WaitForSnapshotAsync(request.Task);
+        if (dispatcher is not null) PostScan();
+        return observed;
     }
 
     /// <summary>Returns a scan requested after this call, never a scan already in flight at entry.</summary>
@@ -75,18 +89,41 @@ internal sealed class ExplorerSource : IExplorerSource
     {
         Task<IReadOnlyList<FolderLocation>>? previous;
         lock (gate) previous = observedRequest;
-        if (previous is not null)
-        {
-            await previous.WaitAsync(cancellationToken).ConfigureAwait(false);
-            lock (gate)
-            {
-                // A timed-out COM call still owns the worker. Do not accept its old snapshot
-                // or queue another worker behind it.
-                if (ReferenceEquals(previous, observedRequest)) throw new TimeoutException(Localizer.T("Explorer yanıt vermiyor."));
-            }
-        }
+        if (previous is not null) await WaitForReleaseAsync(previous, cancellationToken).ConfigureAwait(false);
         cancellationToken.ThrowIfCancellationRequested();
         return await GetFoldersAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<FolderLocation?> GetFreshFolderAsync(IReadOnlyList<nint> windows, CancellationToken cancellationToken)
+    {
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Task<IReadOnlyList<FolderLocation>> pending;
+            bool own = false;
+            lock (gate)
+            {
+                // The complete read that follows reports a stopped reader in the usual way.
+                if (disposed || unavailable || windows.Count == 0) return null;
+                if (request is null) { pending = StartRequest(windows); own = true; }
+                else pending = observedRequest!;
+            }
+            if (own) return (await pending.WaitAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault();
+            await WaitForReleaseAsync(pending, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task WaitForReleaseAsync(Task previous, CancellationToken cancellationToken)
+    {
+        try { await previous.WaitAsync(cancellationToken).ConfigureAwait(false); }
+        // An earlier failed scan says nothing about the next one.
+        catch (Exception error) when (error is not (TimeoutException or OperationCanceledException)) { }
+        lock (gate)
+        {
+            // A timed-out COM call still owns the worker. Do not accept its old snapshot
+            // or queue another worker behind it.
+            if (!unavailable && ReferenceEquals(previous, observedRequest)) throw new TimeoutException(Localizer.T("Explorer yanıt vermiyor."));
+        }
     }
 
     private static async Task<IReadOnlyList<FolderLocation>> WaitForSnapshotAsync(
@@ -116,7 +153,7 @@ internal sealed class ExplorerSource : IExplorerSource
         }
         catch (Exception error)
         {
-            Debug.WriteLine($"ExplorerSource worker: {error.GetType().Name}: {error.Message}");
+            Diagnostics.WriteError("source-worker", "message-loop", error);
         }
         finally
         {
@@ -125,7 +162,7 @@ internal sealed class ExplorerSource : IExplorerSource
                 dispatcher = null;
                 unavailable = true;
                 request?.TrySetException(new InvalidOperationException("Explorer okuyucusu durdu."));
-                request = null;
+                request = null; requestedWindows = null;
                 observedRequest = null;
             }
         }
@@ -143,7 +180,7 @@ internal sealed class ExplorerSource : IExplorerSource
         {
             unavailable = true;
             request?.TrySetException(new InvalidOperationException(Localizer.T("Explorer okuyucusuna erişilemiyor.")));
-            request = null;
+            request = null; requestedWindows = null;
             return false;
         }
     }
@@ -151,8 +188,8 @@ internal sealed class ExplorerSource : IExplorerSource
     private void ReadRequestedSnapshot()
     {
         TaskCompletionSource<IReadOnlyList<FolderLocation>>? current;
-        lock (gate)
-            current = request;
+        IReadOnlyList<nint>? windows;
+        lock (gate) { current = request; windows = requestedWindows; }
         if (current is null)
             return;
 
@@ -165,12 +202,11 @@ internal sealed class ExplorerSource : IExplorerSource
         try
         {
             if (!disposed)
-                result = ReadFolders();
+                result = read(windows);
         }
         catch (Exception error)
         {
-            failure = error;
-            Debug.WriteLine($"ExplorerSource scan: {error.GetType().Name}: {error.Message}");
+            failure = error; // The caller records it with the step that needed the scan.
         }
         finally
         {
@@ -180,7 +216,7 @@ internal sealed class ExplorerSource : IExplorerSource
             {
                 if (ReferenceEquals(current, request))
                 {
-                    request = null;
+                    request = null; requestedWindows = null;
                     observedRequest = null;
                 }
             }
@@ -189,51 +225,130 @@ internal sealed class ExplorerSource : IExplorerSource
         }
     }
 
+    private IReadOnlyList<FolderLocation> Read(IReadOnlyList<nint>? windows) =>
+        windows is null ? ReadFolders() : ReadFirstFolder(windows);
+
+    /// <summary>
+    /// The first window, in order, whose items agree on one folder. All of its tabs are
+    /// inspected; later windows are read only when an earlier one shows no single folder.
+    /// </summary>
+    internal static T? SelectFirst<T>(IReadOnlyList<nint> windows, IReadOnlyList<nint> itemWindows,
+        Func<int, T?> read, Func<T, bool> confirm) where T : class
+    {
+        foreach (nint window in windows)
+        {
+            T? found = null;
+            bool ambiguous = false;
+            for (int index = 0; index < itemWindows.Count; index++)
+            {
+                if (itemWindows[index] != window || read(index) is not { } candidate) continue;
+                if (found is not null && !found.Equals(candidate)) ambiguous = true;
+                found ??= candidate;
+            }
+            // A window that changed while being read is reread, never replaced by another one.
+            if (found is not null && !ambiguous) return confirm(found) ? found : null;
+        }
+        return null;
+    }
+
+    private IReadOnlyList<FolderLocation> ReadFirstFolder(IReadOnlyList<nint> preferred)
+    {
+        var elapsed = Stopwatch.StartNew();
+        object? shell = null, windows = null;
+        var items = new List<object?>();
+        try
+        {
+            int count = OpenWindows(ref shell, ref windows);
+            var handles = new List<nint>(count);
+            for (int index = 0; index < count; index++)
+            {
+                ThrowIfExpired(elapsed);
+                object? item = ((dynamic)windows!).Item(index);
+                items.Add(item);
+                handles.Add(item is null ? 0 : ReadWindowHandle(item));
+            }
+            var found = SelectFirst(preferred, handles, index =>
+            {
+                ThrowIfExpired(elapsed);
+                var candidate = items[index] is { } item ? ReadCandidate(item) : null;
+                // A tab can be dragged to another window between these two reads.
+                if (candidate is not null && candidate.Location.WindowHandle != handles[index])
+                    throw new InvalidOperationException("Explorer item moved to another window.");
+                return candidate;
+            }, IsUnchanged);
+            ThrowIfExpired(elapsed);
+            return found is null ? Empty : [found.Location];
+        }
+        catch (Exception error) when (error is not TimeoutException)
+        {
+            // An item closed or navigated during enumeration. Its window is unknown, so
+            // leave the decision to the complete read and its existing retry.
+            Diagnostics.WriteError("source-read", "single-window", error);
+            return Empty;
+        }
+        finally
+        {
+            foreach (object? item in items) ReleaseOwned(item);
+            ReleaseOwned(windows);
+            ReleaseOwned(shell);
+        }
+    }
+
+    private void ThrowIfExpired(Stopwatch elapsed)
+    {
+        if (disposed || elapsed.Elapsed > SnapshotWait)
+            throw new TimeoutException(Localizer.T("Explorer taraması zaman aşımına uğradı."));
+    }
+
+    private static int OpenWindows(ref object? shell, ref object? windows)
+    {
+        var shellType = Type.GetTypeFromProgID("Shell.Application");
+        if (shellType is null || (shell = Activator.CreateInstance(shellType)) is null)
+            throw new InvalidOperationException(Localizer.T("Windows Shell kullanılamıyor."));
+        windows = ((dynamic)shell).Windows();
+        if (windows is null)
+            throw new InvalidOperationException(Localizer.T("Explorer pencereleri okunamadı."));
+
+        int count = Convert.ToInt32(((dynamic)windows).Count, CultureInfo.InvariantCulture);
+        // Do not truncate a tab collection and then assume it was unambiguous.
+        if (count is < 0 or > 512)
+            throw new InvalidOperationException(Localizer.T("Explorer pencere listesi güvenilir biçimde okunamadı."));
+        return count;
+    }
+
     private IReadOnlyList<FolderLocation> ReadFolders()
     {
         // A window that is closing or navigating can fail for a single enumeration.
         // Read once more before reporting that nothing could be read.
         for (int attempt = 0; ; attempt++)
         {
-            var folders = ReadFoldersOnce(out bool incomplete);
-            if (!incomplete) return folders;
+            var folders = ReadFoldersOnce(out var itemFailure);
+            if (itemFailure is null) return folders;
             if (attempt == 1 || disposed)
-                throw new ExplorerScanIncompleteException(Localizer.T("Explorer klasörlerine erişilemedi."));
+                throw new ExplorerScanIncompleteException(Localizer.T("Explorer klasörlerine erişilemedi."), itemFailure);
             Thread.Sleep(80);
         }
     }
 
-    private IReadOnlyList<FolderLocation> ReadFoldersOnce(out bool incomplete)
+    /// <summary>Reports the last item failure only when no folder at all could be read.</summary>
+    private IReadOnlyList<FolderLocation> ReadFoldersOnce(out Exception? incomplete)
     {
-        incomplete = false;
+        incomplete = null;
         var elapsed = Stopwatch.StartNew();
         object? shell = null, windows = null;
         try
         {
-            var shellType = Type.GetTypeFromProgID("Shell.Application");
-            if (shellType is null || (shell = Activator.CreateInstance(shellType)) is null)
-                throw new InvalidOperationException(Localizer.T("Windows Shell kullanılamıyor."));
-            windows = ((dynamic)shell).Windows();
-            if (windows is null)
-                throw new InvalidOperationException(Localizer.T("Explorer pencereleri okunamadı."));
-
-            int count = Convert.ToInt32(((dynamic)windows).Count, CultureInfo.InvariantCulture);
-            // Do not truncate a tab collection and then assume it was unambiguous.
-            if (count is < 0 or > 512)
-                throw new InvalidOperationException(Localizer.T("Explorer pencere listesi güvenilir biçimde okunamadı."));
-
+            int count = OpenWindows(ref shell, ref windows);
             var candidates = new Dictionary<nint, Candidate>();
             var ambiguous = new HashSet<nint>();
-            int failedItems = 0;
+            Exception? failedItem = null;
             for (int index = 0; index < count; index++)
             {
-                if (disposed || elapsed.Elapsed > SnapshotWait)
-                    throw new TimeoutException(Localizer.T("Explorer taraması zaman aşımına uğradı."));
-
+                ThrowIfExpired(elapsed);
                 object? item = null;
                 try
                 {
-                    item = ((dynamic)windows).Item(index);
+                    item = ((dynamic)windows!).Item(index);
                     if (item is null || ReadCandidate(item) is not { } candidate)
                         continue;
                     nint hwnd = candidate.Location.WindowHandle;
@@ -244,10 +359,9 @@ internal sealed class ExplorerSource : IExplorerSource
                 }
                 catch (Exception error)
                 {
-                    failedItems++;
                     // Explorer can close/navigate an item during enumeration.
                     // One disconnected automation object must not hide other windows.
-                    Debug.WriteLine($"ExplorerSource item: {error.GetType().Name}: {error.Message}");
+                    failedItem = error;
                 }
                 finally
                 {
@@ -255,19 +369,14 @@ internal sealed class ExplorerSource : IExplorerSource
                 }
             }
 
-            if (disposed || elapsed.Elapsed > SnapshotWait)
-                throw new TimeoutException(Localizer.T("Explorer taraması zaman aşımına uğradı."));
-
+            ThrowIfExpired(elapsed);
             var result = new List<FolderLocation>(candidates.Count);
             foreach (var (hwnd, candidate) in candidates)
             {
-                if (!ambiguous.Contains(hwnd)
-                    && TryGetExplorerWindow(hwnd, out uint pid) && pid == candidate.Location.ProcessId
-                    && TryGetActiveMarker(hwnd, out var marker) && marker == candidate.Marker
-                    && MatchesView(hwnd, pid, candidate.ViewWindow, marker))
+                if (!ambiguous.Contains(hwnd) && IsUnchanged(candidate))
                     result.Add(candidate.Location);
             }
-            incomplete = result.Count == 0 && failedItems != 0;
+            if (result.Count == 0) incomplete = failedItem;
             return result.ToArray();
         }
         finally
@@ -277,11 +386,24 @@ internal sealed class ExplorerSource : IExplorerSource
         }
     }
 
-    private static Candidate? ReadCandidate(object item)
+    private static bool IsUnchanged(Candidate candidate)
+    {
+        nint hwnd = candidate.Location.WindowHandle;
+        return TryGetExplorerWindow(hwnd, out uint pid) && pid == candidate.Location.ProcessId
+            && TryGetActiveMarker(hwnd, out var marker) && marker == candidate.Marker
+            && MatchesView(hwnd, pid, candidate.ViewWindow, marker);
+    }
+
+    private static nint ReadWindowHandle(object item)
     {
         object rawHandle = ((dynamic)item).HWND;
-        nint hwnd = rawHandle is nint pointer
+        return rawHandle is nint pointer
             ? pointer : unchecked((nint)Convert.ToInt64(rawHandle, CultureInfo.InvariantCulture));
+    }
+
+    private static Candidate? ReadCandidate(object item)
+    {
+        nint hwnd = ReadWindowHandle(item);
         if (!TryGetExplorerWindow(hwnd, out uint pid) || !TryGetActiveMarker(hwnd, out var marker))
             return null;
 
@@ -503,7 +625,7 @@ internal sealed class ExplorerSource : IExplorerSource
 }
 
 /// <summary>Every readable item failed in one scan; usually a window closing or navigating.</summary>
-internal sealed class ExplorerScanIncompleteException(string message) : InvalidOperationException(message);
+internal sealed class ExplorerScanIncompleteException(string message, Exception? cause = null) : InvalidOperationException(message, cause);
 
 internal readonly record struct ExplorerStatistics(long ScanCount, double ScanMilliseconds,
     int MaximumConcurrentScans, int WorkerCount);

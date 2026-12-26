@@ -22,6 +22,7 @@ internal sealed class FolderBar : Form
     private readonly FolderButton _button;
     private readonly FolderButton _others;
     private readonly ToolTip _toolTip;
+    private readonly System.Windows.Forms.Timer _notice = new() { Interval = 3000 };
     private FolderLocation? _folder;
     private nint _dialog;
     private bool _shortcutAvailable;
@@ -78,6 +79,7 @@ internal sealed class FolderBar : Form
             ReshowDelay = 150,
             AutoPopDelay = 15000
         };
+        _notice.Tick += (_, _) => SetStatus(null, false);
         UpdateContent();
     }
 
@@ -128,6 +130,7 @@ internal sealed class FolderBar : Form
     /// </summary>
     public void SetStatus(string? message, bool isError, bool informational = false)
     {
+        _notice.Stop();
         message = string.IsNullOrWhiteSpace(message) ? null : message.Trim();
         if (_status == message && _isError == isError && _informational == informational)
             return;
@@ -136,6 +139,13 @@ internal sealed class FolderBar : Form
         _isError = isError;
         _informational = informational;
         UpdateContent();
+    }
+
+    /// <summary>Shows brief information that clears itself unless another message replaces it.</summary>
+    internal void ShowNotice(string message)
+    {
+        SetStatus(message, false, informational: true);
+        _notice.Start();
     }
 
     internal void EndProgress() { if (IsBusy) SetStatus(null, false); }
@@ -267,6 +277,7 @@ internal sealed class FolderBar : Form
         if (disposing)
         {
             _toolTip.Dispose();
+            _notice.Dispose();
             _button.Click -= OnNavigateClick;
         }
 

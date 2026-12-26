@@ -33,6 +33,8 @@ internal static class SourceHarness
             Record("fresh scan follows rapid folder change without old path", fresh &&
                 snapshot.Any(f => f.WindowHandle == first && f.Path == changed) &&
                 !snapshot.Any(f => f.WindowHandle == first && f.Path == a));
+            Record("single-window read follows the requested order and the current folder",
+                ReadSingle(reader, first, second)?.Path == changed && ReadSingle(reader, second, first)?.Path == b);
             var stale = new FolderLocation(first, snapshot.First(f => f.WindowHandle == first).ProcessId, a, "Kaynak A");
             Record("stale menu choice is rejected after real Explorer navigation", SourceSelection.Resolve(stale, snapshot) is null);
 
@@ -50,6 +52,7 @@ internal static class SourceHarness
                 Record("Windows 11 active tab is the sole source for its window", active &&
                     current.Count(f => f.WindowHandle == first) == 1 &&
                     current.Single(f => f.WindowHandle == first).Path == tab);
+                Record("single-window read uses only the active Explorer tab", ReadSingle(reader, first, second)?.Path == tab);
                 FocusOwned(first);
                 Native.Keys((0x11, false), (0x10, false), (0x09, false), (0x09, true), (0x10, true), (0x11, true));
                 Record("switching back changes source to previous Explorer tab", Until(() => Has(reader, first, changed), 7000));
@@ -59,6 +62,25 @@ internal static class SourceHarness
             CloseOwned(second);
             Record("closed Explorer window is absent from fresh sources", Until(() =>
                 !reader.GetFreshFoldersAsync(CancellationToken.None).GetAwaiter().GetResult().Any(f => f.WindowHandle == second), 6000));
+            Record("single-window read skips a closed window", ReadSingle(reader, second, first)?.WindowHandle == first);
+
+            // Same reader, same windows, alternating order: what one navigation spends on reading.
+            for (int index = 0; index < 9; index++)
+                Open(Directory.CreateDirectory(Path.Combine(fixture, "Ek kaynak Ş " + index)).FullName);
+            var single = new List<double>(); var complete = new List<double>(); int listed = 0;
+            for (int sample = 0; sample < 20; sample++)
+            {
+                var watch = Stopwatch.StartNew();
+                if (ReadSingle(reader, first)?.WindowHandle != first) throw new Exception("Timed single-window read was inconclusive.");
+                single.Add(watch.Elapsed.TotalMilliseconds);
+                watch.Restart();
+                listed = reader.GetFreshFoldersAsync(CancellationToken.None).GetAwaiter().GetResult().Count;
+                complete.Add(watch.Elapsed.TotalMilliseconds);
+            }
+            single.Sort(); complete.Sort();
+            Results.Add(new { Name = "read time with many windows", Status = "INFO", Windows = listed, Samples = single.Count,
+                SingleMedianMs = (single[9] + single[10]) / 2, SingleMaximumMs = single[^1], CompleteMedianMs = (complete[9] + complete[10]) / 2, CompleteMaximumMs = complete[^1] });
+            Record("single-window read is available with ten source windows", listed >= 10);
         }
         catch (Exception e) { Results.Add(new { Name = "source harness exception", Status = "FAIL", Error = e.ToString() }); failures++; }
         finally { foreach (var window in owned.ToArray()) CloseOwned(window); }
@@ -68,6 +90,9 @@ internal static class SourceHarness
     private static bool Has(ExplorerSource reader, nint window, string path) =>
         reader.GetFreshFoldersAsync(CancellationToken.None).GetAwaiter().GetResult()
             .Any(f => f.WindowHandle == window && string.Equals(f.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    private static FolderLocation? ReadSingle(ExplorerSource reader, params nint[] windows) =>
+        reader.GetFreshFolderAsync(windows, CancellationToken.None).GetAwaiter().GetResult();
 
     private static void Probe(nint window, string stage, IReadOnlyList<FolderLocation> snapshot)
     {

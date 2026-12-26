@@ -339,7 +339,8 @@ internal static class AppHarness
                 bool preserved = before.Filename is not null && before.Filter is not null && before.Filename == after.Filename && before.Filter == after.Filter;
                 bool success = !lostFocus && SamePath(after.Folder, destination) && after.Foreground && preserved && logProof && !productActivated;
                 Record(mode + " " + interaction + " changes same dialog", lostFocus ? "BLOCKED" : success ? "PASS" : "FAIL", new { Before = before, After = after, Destination = destination, ProductNavigationLog = events, ProductLogProof = logProof, ProductActivated = productActivated, FocusEvents = focusEvents });
-                if (after.Foreground) CaptureScreen(targetHwnd, bar, mode.ToLowerInvariant() + "-after.png");
+                if (after.Foreground) CaptureScreen(targetHwnd, bar, mode.ToLowerInvariant() + (chooseOther ? "-other" : "") + "-after.png");
+                if (chooseOther && success) await RepeatCurrentFolder(target, bar);
                 finished = true;
             }
             catch (Exception e) { Record(mode + " interaction exception", "FAIL", e.ToString()); }
@@ -539,6 +540,24 @@ internal static class AppHarness
         throw new FileNotFoundException("Use --exe to select the actual built KlasorGecis.exe.");
     }
     private static string? Option(string[] args, string name) { int index = Array.IndexOf(args, name); return index >= 0 && index + 1 < args.Length ? args[index + 1] : null; }
+    // Choosing the folder already shown, although another source is the most recent one.
+    private static async Task RepeatCurrentFolder(DialogTarget target, nint bar)
+    {
+        var fields = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        var row = typeof(FolderAppContext).GetField("_bar", fields)!.GetValue(_context)!;
+        string? Message() => (string?)typeof(FolderBar).GetField("_status", fields)!.GetValue(row);
+        await Task.Delay(400);
+        var chosen = FolderRequest.Explorer(new(_otherWindow, ProcessOf(_otherWindow), _otherPath, Path.GetFileName(_otherPath)));
+        typeof(FolderAppContext).GetMethod("Navigate", fields)!.Invoke(_context, [chosen, null]);
+        await Task.Delay(1500);
+        string? shown = Message();
+        if (target.IsCurrent()) CaptureScreen(target.Handle, bar, "already-there.png");
+        await Task.Delay(2600);
+        Record("choosing the current folder shows a brief notice that clears itself", !target.IsCurrent() ? "BLOCKED" :
+            shown == Localizer.T("Zaten bu klasördesiniz.") && Message() is null ? "PASS" : "FAIL", new { Shown = shown, Later = Message() });
+    }
+    private static uint ProcessOf(nint window) { Native.GetWindowThreadProcessId(window, out uint pid); return pid; }
+
     private static void Record(string name, string status, object? detail)
     {
         Results.Add(new { Name = name, Status = status, Detail = detail });

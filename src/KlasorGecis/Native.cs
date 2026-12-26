@@ -84,6 +84,14 @@ internal static class Native
     [DllImport("kernel32.dll")] private static extern bool CloseHandle(nint h);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern bool QueryFullProcessImageName(nint process, uint flags, StringBuilder name, ref uint size);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    private static extern uint QueryDosDevice(string name, StringBuilder target, int capacity);
+    /// <summary>What a drive letter currently points to, without opening the drive.</summary>
+    internal static string? DosDevice(string letter)
+    {
+        var target = new StringBuilder(1024);
+        return QueryDosDevice(letter, target, target.Capacity) != 0 ? target.ToString() : null;
+    }
     internal static string? ProcessPath(uint pid)
     {
         nint process = OpenProcess(0x1000, false, pid);

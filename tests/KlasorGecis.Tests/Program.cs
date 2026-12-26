@@ -77,6 +77,7 @@ FolderRequestTests.Run(Check);
 RefreshPolicyTests.Run(Check);
 NativeUiTests.Run(Check);
 LocalizationTests.Run(Check);
+ReliabilityTests.Run(Check);
 Console.WriteLine($"RESULT {passed} passed, {failed} failed");
 Directory.Delete(unitProfile, true);
 return failed == 0 ? 0 : 1;
