@@ -8,12 +8,12 @@
 
 The published preview installer installs for the current Windows user without administrator rights at %LOCALAPPDATA%\Programs\KlasorGecis. Desktop shortcut and startup tasks are optional. To uninstall, exit the app from the notification area and use Windows Settings > Apps. Preferences are retained. Exit the portable app before moving its folder. Extract the entire portable ZIP and keep its license notices.
 
-The installer language and saved application language are independent. Choose the application language in Settings > General > Application language. Arabic uses right-to-left layout; folder names and paths are unchanged. Existing profiles keep Turkish by default.
+The installer language and saved application language are independent. Choose the application language in Settings > Application language. Arabic uses right-to-left layout; folder names and paths are unchanged. From v0.6.0 on, the first start of a new profile uses the Windows display language when it is one of the six supported languages, otherwise English. Existing profiles keep their language (Turkish by default).
 
 ### Build and validation
 To build on Windows, install .NET SDK 10.0.300 and run `./build.ps1` in PowerShell.
 The current source targets .NET runtime **10.0.16** independently of that SDK.
-The v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
+The v0.6.0 and v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
 To validate a new local candidate without overwriting release files, use a new
 absolute direct child of the project's existing `verification` directory:
 
@@ -32,7 +32,8 @@ requires Inno Setup 6; compile `installer/KlasorGecis.iss` after building the EX
 Custom file pickers, elevated targets, real network shares and mixed-DPI setups
 may behave differently. Controlled Windows Sandbox install/reinstall/uninstall
 and 0.4.0-to-0.5.0 upgrade checks passed; an upgrade from the published 0.5.0
-setup to 0.5.4 and from a running 0.5.4 to 0.5.5 passed as well. When the app
+setup to 0.5.4 and from a running 0.5.4 to 0.5.5 passed as well,
+as did upgrades from a running 0.5.5 and a running 0.5.4 to 0.6.0. When the app
 is running, setup closes it, which can take about 30 seconds. The final notice-only 0.5.0 setup rebuild
 was checked by extracting and matching its files. Visual installer, physical
 device/accessibility and native-speaker translation review remain unvalidated. See the Turkish development
@@ -54,7 +55,9 @@ the default profile keeps the EXE-only command. Startup remains off by default
 and does not bypass UAC. There is one per-user startup value: enabling it from
 another profile replaces that value. Disabling preserves entries belonging to
 another EXE or profile. Uninstall source recognizes only this installation's
-EXE with its valid optional profile argument.
+EXE with its valid optional profile argument. From v0.6.0 on, setup leaves an
+existing entry and the desktop shortcut unchanged during an upgrade, does not restore
+ones the user removed, and offers the startup task only while it is off.
 
 This applies from v0.5.4 on. The older v0.5.0 downloads save only the EXE path
 for startup and do not preserve an explicit profile there.
@@ -86,7 +89,7 @@ Windows x64 ve **.NET SDK 10.0.300** gerekir (`global.json`). Proje klasöründe
 ```
 
 Güncel kaynak runtime hedefi **10.0.16**, derleme SDK'sı **10.0.300**'dür.
-v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
+v0.6.0 ve v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
 
 ```powershell
 .\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.16 Example"
@@ -119,6 +122,9 @@ Derlenmiş EXE ve setup dosyaları kaynak deposunun dışında tutulur.
 dotnet build .\tests\KlasorGecis.Tests\KlasorGecis.Tests.csproj -c Release
 dotnet run --project .\tests\KlasorGecis.Tests\KlasorGecis.Tests.csproj -c Release --no-build
 ```
+
+Yalnız bazı kural grupları için `KLASORGECIS_TEST_GROUPS` (virgülle ayrılmış grup adları,
+ör. `DialogTests,FavoriteTests`) verilebilir; değişken tanımlı değilse hepsi çalışır.
 
 Canlı testler için çalışan Klasör Geçiş örneğini kapatın; aşağıdaki komutu ayrı
 çalıştırın. Test fareyi ve odağı kullanır, kontrollü Explorer pencereleri oluşturur.

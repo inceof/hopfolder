@@ -1,5 +1,5 @@
 #define AppName "Klasör Geçiş"
-#define AppVersion "0.5.5"
+#define AppVersion "0.6.0"
 #define AppFileName "KlasorGecis.exe"
 #define RootDir AddBackslash(SourcePath) + ".."
 #define OutputFolder RootDir + "\release\setup"
