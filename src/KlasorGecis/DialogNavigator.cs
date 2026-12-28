@@ -25,6 +25,8 @@ internal static class DialogNavigator
         }
         int? filter = target.FilterIndex();
         var interaction = DialogInteraction.TryCapture(target, filename);
+        string? folderName = null;
+        if (interaction is { FolderBox: true }) Native.TryReadText(interaction.Edit, out folderName);
         try
         {
             // Ctrl+G is received on key-down. Wait for the person's modifiers and the shortcut's
@@ -39,7 +41,7 @@ internal static class DialogNavigator
             if ((filename is not null && (!Native.TryReadText(target.FilenameEdit, out var currentName) || currentName != filename)) ||
                 (filter is not null && target.FilterIndex() != filter) ||
                 (interaction is not null && (Native.Focus(target.ThreadId) != interaction.OriginalFocus ||
-                    !Native.TryReadSelection(interaction.Filename, out int first, out int last) || first != interaction.Start || last != interaction.End)))
+                    !Native.TryReadSelection(interaction.Edit, out int first, out int last) || first != interaction.Start || last != interaction.End)))
                 return Fail("interaction-changed", Localizer.T("Dosya penceresinde yeni bir etkileşim var; geçiş durduruldu."));
             // Ctrl+L targets the address field across localized dialogs. Alt+D can be the
             // Turkish "Dosya adı" mnemonic and must not be used as the address shortcut.
@@ -80,6 +82,9 @@ internal static class DialogNavigator
             if (!filenameSame || !filterSame)
                 return new(false, "dialog-state-changed", Localizer.T("Dosya adı veya dosya türü değişti; kontrol edin."), actual,
                     filename is null ? null : filenameSame, filter is null ? null : filterSame);
+            // A folder picker writes the new name into its box a moment later and would clear the restored selection.
+            if (interaction is { FolderBox: true })
+                await WaitUntil(() => Native.TryReadText(interaction.Edit, out var name) && name != folderName, target, 300, token);
             var restored = DialogInteraction.TryRestore(target, interaction, edit, input, inputEpoch, enterStamp, token);
             return new(true, "ok", restored == InteractionRestore.Skipped
                 ? Localizer.T("Klasöre geçildi; yeni etkileşime müdahale edilmedi.") : Localizer.T("Klasöre geçildi."),
@@ -108,7 +113,7 @@ internal static class DialogNavigator
     {
         if (!StartupSettings.IsAdministrator() &&
             PrivilegePolicy.TryIsElevated(target.ProcessId, out var elevated) && elevated)
-            return Fail(code, Localizer.T("Yönetici penceresinde Windows güvenlik kısıtlaması olabilir; geçiş tamamlanmadı. Yönetici yetkisi istenmedi."));
+            return Fail(code, Localizer.T("Geçiş tamamlanmadı; pencere yönetici yetkisiyle açık olabilir."));
         return Fail(code, message);
     }
 

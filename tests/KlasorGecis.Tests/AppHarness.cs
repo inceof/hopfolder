@@ -97,6 +97,8 @@ internal static class AppHarness
             {
                 string profileDirectory = Directory.CreateDirectory(Path.Combine(fixtureRoot, "Profil Çınar")).FullName;
                 _productLogPath = Path.Combine(profileDirectory, "activity.log");
+                // An existing profile: a first run would show its notification over the test.
+                File.WriteAllText(_productLogPath, "");
                 if (_automatic && !new PreferencesStore(Path.Combine(profileDirectory, "folders.json")).SetAutoSwitch(!_automaticOff, out _))
                     throw new Exception("Cannot prepare isolated automatic profile.");
                 _binding = ShortcutBinding.Default;
@@ -120,6 +122,11 @@ internal static class AppHarness
             {
                 FocusFixtureSource(); PumpUntil(() => false, 400);
                 RunDialog(true, initial, physicalClick: false);
+            }
+            if (_automatic && !_automaticNoop && !_automaticInterrupted && _product?.HasExited != true)
+            {
+                FocusFixtureSource(); PumpUntil(() => false, 400);
+                RunFolderPicker(initial);
             }
             if (_features)
             {
@@ -196,7 +203,9 @@ internal static class AppHarness
             try
             {
                 FocusOwnedDialog(targetHwnd); // One bounded test setup focus request only.
+                // A busy computer needs longer to build the first dialog; the product keeps looking as well.
                 var target = DialogTarget.Detect(targetHwnd);
+                for (int i = 0; i < 80 && target is null; i++) { await Task.Delay(50); target = DialogTarget.Detect(targetHwnd); }
                 if (target is null) { Record(mode + " target detection", "FAIL", new { Hwnd = (long)targetHwnd }); return; }
                 nint bar = 0, button = 0;
                 for (int i = 0; i < 70; i++)
@@ -297,7 +306,16 @@ internal static class AppHarness
                     if (menu.Items["ToggleFavorite"] is ToolStripItem addFavorite)
                     {
                         var addPoint = menu.PointToScreen(new Point(addFavorite.Bounds.Left + addFavorite.Bounds.Width / 2, addFavorite.Bounds.Top + addFavorite.Bounds.Height / 2));
-                        if (!ClickMenuPoint(addPoint, menu.Handle, target)) throw new Exception("Favorite action could not be clicked.");
+                        if (!ClickMenuPoint(addPoint, menu.Handle, target))
+                        {
+                            nint hit = WindowFromPoint(new POINT { X = addPoint.X, Y = addPoint.Y });
+                            using (var image = new Bitmap(SystemInformation.VirtualScreen.Width, SystemInformation.VirtualScreen.Height))
+                            {
+                                using (var graphics = Graphics.FromImage(image)) graphics.CopyFromScreen(SystemInformation.VirtualScreen.Location, Point.Empty, image.Size);
+                                image.Save(Path.Combine(Path.GetDirectoryName(_output)!, "menu-missed.png"), ImageFormat.Png);
+                            }
+                            throw new Exception("Favorite action could not be clicked: " + new { sent, menu.Visible, menu.Bounds, Item = addFavorite.Bounds, Point = addPoint, Current = target.IsCurrent(), Hit = Native.Class(hit) + "/" + Native.Title(hit) });
+                        }
                         await Task.Delay(120);
                         Record("favorite action persists selected Explorer folder", new PreferencesStore(Path.Combine(_fixtureRoot, "folders.json")).Current.Favorites.Any(f => f.Path == _sourcePath) ? "PASS" : "FAIL", null);
                         if (!ClickVerifiedRow(target, bar, arrow)) throw new Exception("Folder menu could not reopen.");
@@ -317,8 +335,16 @@ internal static class AppHarness
                         var point = menu.PointToScreen(new Point(item.Bounds.Left + item.Bounds.Width / 2, item.Bounds.Top + item.Bounds.Height / 2));
                         sent = ClickMenuPoint(point, menu.Handle, target);
                     }
+                    else if (sent && target.IsCurrent())
+                    {
+                        // The second open folder has its own button; the menu does not repeat it.
+                        menu.Close(); await Task.Delay(100);
+                        nint second = Native.Children(bar).FirstOrDefault(h => Native.IsWindowVisible(h) &&
+                            (Native.Title(h) == Path.GetFileName(_otherPath) || Native.Title(h) == Path.GetFileName(_otherPath) + " (" + Path.GetFileName(_fixtureRoot) + ")"));
+                        sent = second != 0 && ClickVerifiedRow(target, bar, second);
+                    }
                     else sent = false;
-                    interaction = "other-folder physical menu selection";
+                    interaction = "other-folder physical selection";
                 }
                 else
                 {
@@ -340,7 +366,11 @@ internal static class AppHarness
                 bool success = !lostFocus && SamePath(after.Folder, destination) && after.Foreground && preserved && logProof && !productActivated;
                 Record(mode + " " + interaction + " changes same dialog", lostFocus ? "BLOCKED" : success ? "PASS" : "FAIL", new { Before = before, After = after, Destination = destination, ProductNavigationLog = events, ProductLogProof = logProof, ProductActivated = productActivated, FocusEvents = focusEvents });
                 if (after.Foreground) CaptureScreen(targetHwnd, bar, mode.ToLowerInvariant() + (chooseOther ? "-other" : "") + "-after.png");
-                if (chooseOther && success) await RepeatCurrentFolder(target, bar);
+                if (chooseOther && success)
+                {
+                    await RepeatCurrentFolder(target, bar);
+                    await GoBack(target, bar, before);
+                }
                 finished = true;
             }
             catch (Exception e) { Record(mode + " interaction exception", "FAIL", e.ToString()); }
@@ -555,6 +585,76 @@ internal static class AppHarness
         await Task.Delay(2600);
         Record("choosing the current folder shows a brief notice that clears itself", !target.IsCurrent() ? "BLOCKED" :
             shown == Localizer.T("Zaten bu klasördesiniz.") && Message() is null ? "PASS" : "FAIL", new { Shown = shown, Later = Message() });
+    }
+    // The way back after a switch: the same dialog, its earlier folder, nothing else changed.
+    private static async Task GoBack(DialogTarget target, nint bar, State before)
+    {
+        nint Back() => Native.Children(bar).FirstOrDefault(h => Native.IsWindowVisible(h) && Native.IsWindowEnabled(h) && Native.Title(h) == Localizer.T("Geri dön"));
+        string log = ReadLog(); string? left = target.CurrentFolder(); nint back = Back();
+        if (target.IsCurrent()) CaptureScreen(target.Handle, bar, "back-row.png");
+        if (back == 0 || !ClickVerifiedRow(target, bar, back)) { Record("back button is offered after a switch", target.IsCurrent() ? "FAIL" : "BLOCKED", new { Button = (long)back }); return; }
+        for (int i = 0; i < 60 && !(SamePath(target.CurrentFolder(), before.Folder) && NewLog(log).Contains(" navigation ok;", StringComparison.Ordinal)); i++) await Task.Delay(100);
+        await Task.Delay(700);
+        var after = Capture(target); string events = NewLog(log);
+        Record("back button returns the same dialog to its earlier folder", !after.Foreground ? "BLOCKED" :
+            SamePath(after.Folder, before.Folder) && after.Filename == before.Filename && after.Filter == before.Filter &&
+            events.Contains(" navigation ok; trigger=Previous", StringComparison.Ordinal) && !events.Contains("trigger=automatic", StringComparison.Ordinal) ? "PASS" : "FAIL",
+            new { Left = left, Before = before, After = after, Log = events });
+        Record("going back offers the folder that was left", Back() != 0 ? "PASS" : "FAIL", null);
+    }
+
+    // A real folder picker, which has no filename box: automatic switching and its focus.
+    private static void RunFolderPicker(string initial)
+    {
+        using var owner = new Form { Text = "KlasorGecis AppHarness owner", ShowInTaskbar = false, StartPosition = FormStartPosition.CenterScreen, Size = new Size(320, 180) };
+        owner.Show();
+        using var dialog = new FolderBrowserDialog { Description = "KlasorGecis App Test - Folder", UseDescriptionForTitle = true, InitialDirectory = initial };
+        using var timer = new System.Windows.Forms.Timer { Interval = 100 };
+        var clock = Stopwatch.StartNew(); bool started = false;
+        timer.Tick += async (_, _) =>
+        {
+            if (started || clock.ElapsedMilliseconds < 900) return;
+            nint window = FindOwnDialog(dialog.Description);
+            if (window == 0 && clock.ElapsedMilliseconds < 10000) return;
+            started = true; timer.Stop();
+            try
+            {
+                if (window == 0) { Record("folder picker appears", "BLOCKED", null); owner.Close(); return; }
+                FocusOwnedDialog(window);
+                var target = DialogTarget.Detect(window);
+                if (target is null || target.FolderEdit == 0) { Record("folder picker is recognized", "FAIL", new { Detected = target is not null }); return; }
+                Record("folder picker is recognized", "PASS", null);
+                Native.SendMessageTimeout(window, 0x28, target.FolderEdit, 1, 2, 150, out _);
+                await Task.Delay(900);
+                string log = ReadLog();
+                async Task Return(nint source) { FocusWindow(source); await Task.Delay(500); FocusOwnedDialog(window); }
+                await Return(_sourceWindow);
+                for (int i = 0; i < (_automaticOff ? 12 : 60) && !NewLog(log).Contains(" navigation ok;", StringComparison.Ordinal); i++) await Task.Delay(100);
+                await Task.Delay(300);
+                nint focus = Native.Focus(target.ThreadId);
+                if (_automaticOff)
+                {
+                    Record("folder picker stays as it is while automatic switching is off", target.IsCurrent() && SamePath(target.CurrentFolder(), initial) &&
+                        !NewLog(log).Contains(" navigation ", StringComparison.Ordinal) ? "PASS" : "FAIL", new { Log = NewLog(log) });
+                    return;
+                }
+                Record("returning from Explorer switches the folder picker and restores its focus", !target.IsCurrent() ? "BLOCKED" :
+                    SamePath(target.CurrentFolder(), _sourcePath) && focus == target.FolderEdit && NewLog(log).Contains(" navigation ok; trigger=automatic", StringComparison.Ordinal) ? "PASS" : "FAIL",
+                    new { Folder = target.CurrentFolder(), FocusClass = Native.Class(focus), Expected = (long)target.FolderEdit, Focus = (long)focus, Log = NewLog(log) });
+                nint bar = FindBar(true); if (bar != 0) CaptureScreen(window, bar, "folder-picker.png");
+                // Text typed by the person must survive: no switch while it is there.
+                log = ReadLog(); Native.SendMessageTimeout(target.FolderEdit, 0x102, 'x', 0, 2, 200, out _);
+                Native.TryReadText(target.FolderEdit, out var typed);
+                await Return(_otherWindow); await Task.Delay(1500);
+                Native.TryReadText(target.FolderEdit, out var kept);
+                Record("typed text keeps the folder picker as it is", !target.IsCurrent() ? "BLOCKED" : typed.Contains('x') && kept == typed && SamePath(target.CurrentFolder(), _sourcePath) &&
+                    !NewLog(log).Contains(" navigation ", StringComparison.Ordinal) ? "PASS" : "FAIL", new { typed, kept, Log = NewLog(log) });
+            }
+            catch (Exception e) { Record("folder picker exception", "FAIL", e.ToString()); }
+            finally { if (IsOwnWindow(window)) PostMessage(window, 0x10, 0, 0); }
+        };
+        timer.Start();
+        Record("folder picker canceled without choosing", dialog.ShowDialog(owner) == DialogResult.Cancel ? "PASS" : "FAIL", null);
     }
     private static uint ProcessOf(nint window) { Native.GetWindowThreadProcessId(window, out uint pid); return pid; }
 

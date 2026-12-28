@@ -13,7 +13,7 @@ internal static class LocalizationTests
             typeof(IAppSettings).GetMethod("SetLanguage") is not null);
         check("all six languages have complete nonempty Unicode catalogs", () =>
             Localizer.Languages.Select(l => l.Code).SequenceEqual(new[] { "tr", "en", "zh-CN", "hi", "es", "ar" }) &&
-            Localizer.Catalog.Count >= 150 && Localizer.Catalog.All(entry => entry.Value.Count == 6 &&
+            Localizer.Catalog.Count >= 120 && Localizer.Catalog.All(entry => entry.Value.Count == 6 &&
                 Localizer.Languages.All(l => entry.Value.TryGetValue(l.Code, out var value) && !string.IsNullOrWhiteSpace(value) && !value.Contains('\uFFFD'))));
         check("translated format templates preserve paths and placeholder arguments", () => InEveryLanguage(() =>
         {

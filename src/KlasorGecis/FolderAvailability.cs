@@ -31,11 +31,11 @@ internal sealed class FolderAvailability : IDisposable
         return await (isLocalDisk(normalized) ? local : other).CheckAsync(normalized, token).ConfigureAwait(false);
     }
 
-    internal static string Describe(FolderAvailabilityStatus status) => status switch
+    internal static string Describe(FolderAvailabilityStatus status, string folder) => status switch
     {
-        FolderAvailabilityStatus.NotDirectory => Localizer.T("Klasör bulunamadı; geçiş yapılmadı."),
-        FolderAvailabilityStatus.AccessDenied => Localizer.T("Bu klasöre erişim izni yok; geçiş yapılmadı."),
-        FolderAvailabilityStatus.TimedOut => Localizer.T("Klasör konumu yanıt vermiyor; geçiş yapılmadı."),
+        FolderAvailabilityStatus.NotDirectory => Localizer.F("{0} bulunamadı", folder),
+        FolderAvailabilityStatus.AccessDenied => Localizer.F("{0} klasörünü açma izniniz yok", folder),
+        FolderAvailabilityStatus.TimedOut => Localizer.F("{0} yanıt vermiyor", folder),
         FolderAvailabilityStatus.Busy => Localizer.T("Önceki konum hâlâ yanıt vermiyor; biraz sonra tekrar deneyin."),
         _ => Localizer.T("Bu konum erişilebilir bir klasör değil; geçiş yapılmadı.")
     };

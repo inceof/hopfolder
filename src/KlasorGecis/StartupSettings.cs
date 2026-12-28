@@ -3,7 +3,7 @@ using System.Security.Principal;
 
 namespace KlasorGecis;
 
-// Windows starts this program only when the user explicitly checks the tray option.
+// Windows starts this program only when the user turns on the switch in Settings or the task in setup.
 // Use a per-user Run entry; no service, task scheduler or UAC bypass.
 internal static class StartupSettings
 {

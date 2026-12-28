@@ -12,10 +12,8 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     private readonly FolderAvailability _availability = new();
     private readonly NotifyIcon _tray;
     private ToolStripMenuItem _enabledMenu = null!;
-    private ToolStripMenuItem _sourceMenu = null!;
-    private ToolStripMenuItem _startupMenu = null!;
-    private ToolStripMenuItem _adminMenu = null!;
-    private ToolStripMenuItem _autoMenu = null!, _historyMenu = null!;
+    private ToolStripMenuItem _problemMenu = null!;
+    private ToolStripSeparator _problemLine = null!;
     private readonly PreferencesStore _preferences;
     private readonly AutoSwitchPolicy _autoPolicy = new();
     private readonly Stopwatch _autoClock = Stopwatch.StartNew();
@@ -28,15 +26,17 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     private readonly HotkeyWindow _messages;
     private readonly ShortcutRegistration _shortcut;
     private readonly string _settingsPath;
-    private readonly ContextMenuStrip _foldersMenu = new FolderPickerMenu { ShowImageMargin = false, ShowCheckMargin = true };
+    private readonly FolderPickerMenu _foldersMenu = new();
     private readonly Native.WinEventProc _callback;
     private readonly List<nint> _hooks = [];
     private readonly Dictionary<nint, (long Order, long ObservedAt)> _recency = [];
     private readonly Func<nint, bool> _windowExists = Native.IsWindow;
     private readonly Func<nint> _foregroundWindow = Native.GetForegroundWindow;
     private IReadOnlyList<FolderLocation> _folders = [];
+    private IReadOnlyList<FolderLocation> _tabs = [];
     private FolderLocation? _selected;
     private DialogTarget? _target;
+    private readonly PreviousFolder _previous = new();
     private long _targetDetectedAt;
     private CancellationTokenSource? _navigation;
     private readonly CancellationTokenSource _lifetime = new();
@@ -46,13 +46,18 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     private string? _sourceError;
     private string? _settingsError;
     private nint _hotkeyAttempt;
+    private ShortcutBinding? _shortcutReported;
+    private FolderRequest? _failed;
+    private string? _failedIn;
+    private bool _failureShown;
+    private long _menuDismissed;
     private SettingsWindow? _settingsWindow;
     private readonly StartupSettingAction _startupAction = new(StartupSettings.IsEnabled, value =>
     {
         bool saved = StartupSettings.SetEnabled(value, out var error); return (saved, error);
     });
 
-    internal FolderAppContext(string? settingsPath = null, IExplorerSource? source = null)
+    internal FolderAppContext(string? settingsPath = null, IExplorerSource? source = null, bool firstRun = false)
     {
         _source = source ?? new ExplorerSource();
         _ = _bar.Handle;
@@ -63,14 +68,25 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         _bar.RefreshLanguage();
         _shortcut = new ShortcutRegistration(_messages.Handle, ShortcutSettings.Load(_settingsPath, out _settingsError));
         _bar.SetShortcut(_shortcut.Binding.DisplayText);
-        _bar.NavigateRequested += (_, _) => Navigate();
-        _bar.OtherFoldersRequested += (_, _) => ShowOtherFolders();
-        _foldersMenu.Closed += (_, _) => { _choosingSource = false; QueueUpdate(); };
+        _bar.NavigateRequested += request => Navigate(request);
+        _bar.RetryRequested += () => Navigate(_failed);
+        _bar.SizeChangeNeeded += () => { if (_target?.IsCurrent() == true) PositionBar(); };
+        _bar.OtherFoldersRequested += ShowOtherFolders;
+        _bar.BackRequested += () =>
+        {
+            if (_previous.For(_target, _target?.CurrentFolder()) is { } path && FolderRequest.Saved(FolderOrigin.Previous, path) is { } request) Navigate(request);
+        };
+        _foldersMenu.Closed += (_, e) =>
+        {
+            // The press that closes the menu is followed by a click on the same arrow.
+            _menuDismissed = e.CloseReason == ToolStripDropDownCloseReason.AppClicked && _bar.PointerOverMenuButton ? Environment.TickCount64 : 0;
+            _choosingSource = false; _bar.MarkMenu(false); QueueUpdate();
+        };
         var menu = CreateTrayMenu();
         _tray = new NotifyIcon { Text = "Klasör Geçiş", Icon = MakeIcon(), Visible = true, ContextMenuStrip = menu };
         _tray.DoubleClick += (_, _) =>
         {
-            _tray.ShowBalloonTip(3500, "Klasör Geçiş", Localizer.T("Explorer'da bir klasör açın. Aç / Kaydet penceresindeki klasör satırına tıklayın veya ") + _shortcut.Binding.DisplayText + Localizer.T(" kullanın."), ToolTipIcon.Info);
+            _tray.ShowBalloonTip(3500, "Klasör Geçiş", Localizer.T("Explorer'da bir klasör açın. Aç / Kaydet penceresindeki klasör satırının ilk düğmesine tıklayın veya ") + _shortcut.Binding.DisplayText + Localizer.T(" kullanın."), ToolTipIcon.Info);
         };
         _callback = OnWindowEvent;
         foreach (var range in new (uint Min, uint Max)[] { (3,3), (0x8001,0x8003), (0x800B,0x800B), (0x16,0x17) })
@@ -78,8 +94,6 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             var hook = Native.SetWinEventHook(range.Min, range.Max, 0, _callback, 0, 0, 2);
             if (hook != 0) { _hooks.Add(hook); if (range.Min == 3) _foregroundHookAvailable = true; }
         }
-        _autoMenu.Enabled = _foregroundHookAvailable;
-        if (!_foregroundHookAvailable) _autoMenu.ToolTipText = Localizer.T("Pencere geçişleri izlenemedi; elle geçiş kullanılabilir.");
         // Seed startup preference using Explorer's current z-order. Foreground events supersede these values.
         long z = 0;
         Native.EnumWindows((h, _) =>
@@ -90,68 +104,48 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         _timer.Tick += (_, _) => Reconcile();
         _timer.Start();
         Diagnostics.Write("started", "version=" + typeof(FolderAppContext).Assembly.GetName().Version + "; elevated=" + StartupSettings.IsAdministrator() + "; hooks=" + _hooks.Count);
-        Localizer.Changed += OnLanguageChanged;
+        Localizer.Changed += ReplaceMenus;
+        AppTheme.Changed += ReplaceMenus;
+        if (firstRun)
+        {
+            _tray.BalloonTipTitle = "Klasör Geçiş"; _tray.BalloonTipText = FirstRun.Notice(_shortcut.Binding.DisplayText);
+            _tray.BalloonTipIcon = ToolTipIcon.Info; _tray.ShowBalloonTip(8000);
+        }
         QueueUpdate();
     }
 
     private ContextMenuStrip CreateTrayMenu()
     {
-        _enabledMenu = new ToolStripMenuItem(Localizer.T("Etkin")) { Checked = true, CheckOnClick = false };
-        _enabledMenu.Click += (_, _) =>
-        {
-            SetEnabled(!_enabled);
-        };
-        _sourceMenu = new ToolStripMenuItem(Localizer.T("Açık klasör bekleniyor")) { Enabled = false };
-        _startupMenu = new ToolStripMenuItem(Localizer.T("Windows ile başlat")) { Checked = StartupSettings.IsEnabled(), CheckOnClick = false };
-        _startupMenu.Click += (_, _) =>
-        {
-            ShowSettingsError(SetStartup(!StartupSettings.IsEnabled()));
-        };
-        _adminMenu = new ToolStripMenuItem(StartupSettings.IsAdministrator()
-            ? Localizer.T("Yönetici modu etkin") : Localizer.T("Yönetici olarak yeniden başlat"))
-        { Enabled = !StartupSettings.IsAdministrator() };
-        _adminMenu.Click += (_, _) => RestartElevated();
-        var log = new ToolStripMenuItem(Localizer.T("Tanılama kaydını aç"));
-        log.Click += (_, _) => { Diagnostics.Flush(); try { Process.Start(new ProcessStartInfo("notepad.exe", Diagnostics.LogPath) { UseShellExecute = false }); } catch (Exception e) { Diagnostics.WriteError("log-open", "notepad", e); } };
-        var exit = new ToolStripMenuItem(Localizer.T("Çıkış")); exit.Click += (_, _) => ExitThread();
-        _autoMenu = new ToolStripMenuItem(Localizer.T("Explorer'dan dönünce otomatik geç")) { Checked = _preferences.Current.AutoSwitchEnabled };
-        _autoMenu.Click += (_, _) =>
-        {
-            ShowSettingsError(SetAutomatic(!_preferences.Current.AutoSwitchEnabled));
-        };
-        _historyMenu = new ToolStripMenuItem(Localizer.T("Son klasörleri hatırla")) { Checked = _preferences.Current.HistoryEnabled };
-        _historyMenu.Click += (_, _) =>
-        {
-            ShowSettingsError(SetHistory(!_preferences.Current.HistoryEnabled));
-        };
-        _historyMenu.ToolTipText = Localizer.T("Kapalıyken yeni kayıt tutulmaz. Önceki kayıtlar Geçmişi temizle ile kaldırılır.");
-        var clearHistory = new ToolStripMenuItem(Localizer.T("Geçmişi temizle"));
-        clearHistory.Click += (_, _) => ShowSettingsError(ClearHistory());
-        var shortcutMenu = new ToolStripMenuItem(Localizer.T("Kısayolu değiştir…"));
-        shortcutMenu.Click += (_, _) =>
-        {
-            HideBar();
-            ResetAutomatic();
-            using var settings = new ShortcutDialog(_shortcut.Binding, ApplyShortcut);
-            settings.ShowDialog();
-        };
-        var settingsMenu = new ToolStripMenuItem(Localizer.T("Ayarlar…")) { Name = "AppSettings" };
-        settingsMenu.Click += (_, _) => ShowSettings();
-        var menu = new ContextMenuStrip();
+        _problemMenu = new ToolStripMenuItem { Name = "AppProblem", Available = false };
+        _problemMenu.Click += (_, _) => ShowSettings();
+        _problemLine = new ToolStripSeparator { Available = false };
+        _enabledMenu = new ToolStripMenuItem(Localizer.T("Geçiş satırını göster")) { Name = "ShowRow", Checked = _enabled, CheckOnClick = false };
+        _enabledMenu.Click += (_, _) => SetEnabled(!_enabled);
+        var settings = new ToolStripMenuItem(Localizer.T("Ayarlar…")) { Name = "AppSettings" };
+        settings.Click += (_, _) => ShowSettings();
+        var exit = new ToolStripMenuItem(Localizer.T("Çıkış")) { Name = "Exit" };
+        exit.Click += (_, _) => ExitThread();
+        var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
         AppTheme.Style(menu);
-        menu.Opening += (_, _) => { ResetAutomatic(); _startupMenu.Checked = StartupSettings.IsEnabled(); };
-        menu.Items.AddRange([_enabledMenu, _sourceMenu, new ToolStripSeparator(),
-            shortcutMenu, _autoMenu, _historyMenu, clearHistory, new ToolStripSeparator(),
-            _startupMenu, _adminMenu, new ToolStripSeparator(), settingsMenu, log, exit]);
+        menu.Opening += (_, _) => ResetAutomatic();
+        menu.Items.AddRange([_problemMenu, _problemLine, _enabledMenu, settings, new ToolStripSeparator(), exit]);
+        AppTheme.Space(menu);
         menu.RightToLeft = Localizer.IsRtl ? RightToLeft.Yes : RightToLeft.No;
-        _enabledMenu.Checked = _enabled; _autoMenu.Enabled = _foregroundHookAvailable;
+        ShowProblem();
         return menu;
     }
 
-    private void OnLanguageChanged()
+    /// <summary>The tray menu mentions the state of the program only when something is wrong.</summary>
+    private void ShowProblem()
+    {
+        string? problem = Localizer.Message(_sourceError ?? _preferences.Error ?? _settingsError);
+        _problemMenu.Text = problem ?? ""; _problemMenu.Available = _problemLine.Available = problem is not null;
+    }
+
+    private void ReplaceMenus()
     {
         if (_disposed) return;
-        HideBar(); ResetAutomatic(); _foldersMenu.Close();
+        HideBar(); ResetAutomatic(); _foldersMenu.Close(); AppTheme.Style(_foldersMenu);
         var previous = _tray.ContextMenuStrip;
         _tray.ContextMenuStrip = CreateTrayMenu(); previous?.Dispose();
         _bar.RefreshLanguage(); QueueUpdate();
@@ -162,13 +156,13 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         string? error = _shortcut.Apply(candidate, _settingsPath);
         if (error is null)
         {
-            _settingsError = null; _hotkeyAttempt = 0;
+            _settingsError = null; _hotkeyAttempt = 0; _shortcutReported = null;
             _bar.SetShortcut(_shortcut.Binding.DisplayText); QueueUpdate();
         }
         return error;
     }
 
-    internal void ShowSettings(string page = "general")
+    internal void ShowSettings()
     {
         if (_disposed) return;
         HideBar(); ResetAutomatic(); _foldersMenu.Close();
@@ -176,12 +170,12 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         {
             _settingsWindow = new SettingsWindow(this);
             _settingsWindow.FormClosed += (_, _) => { _settingsWindow = null; ResetAutomatic(); QueueUpdate(); };
-            _settingsWindow.SelectPage(page); _settingsWindow.Show();
+            _settingsWindow.Show();
         }
         else
         {
             if (_settingsWindow.WindowState == FormWindowState.Minimized) _settingsWindow.WindowState = FormWindowState.Normal;
-            _settingsWindow.SelectPage(page); _settingsWindow.Activate();
+            _settingsWindow.Activate();
         }
     }
 
@@ -207,20 +201,16 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     public string? SetAutomatic(bool value)
     {
         if (value && !_foregroundHookAvailable) return Localizer.T("Pencere geçişleri izlenemedi; elle geçiş kullanılabilir.");
-        _preferences.SetAutoSwitch(value, out var error); _autoMenu.Checked = _preferences.Current.AutoSwitchEnabled;
-        if (!_autoMenu.Checked && _activeAuto is not null) _navigation?.Cancel();
+        _preferences.SetAutoSwitch(value, out var error);
+        if (!_preferences.Current.AutoSwitchEnabled && _activeAuto is not null) _navigation?.Cancel();
         ResetAutomatic(); QueueUpdate(); return error;
     }
     public string? SetHistory(bool value)
     {
-        _preferences.SetHistory(value, out var error); _historyMenu.Checked = _preferences.Current.HistoryEnabled;
+        _preferences.SetHistory(value, out var error);
         QueueUpdate(); return error;
     }
-    public string? SetStartup(bool value)
-    {
-        string? error = _startupAction.Apply(value);
-        _startupMenu.Checked = StartupSettings.IsEnabled(); return error;
-    }
+    public string? SetStartup(bool value) => _startupAction.Apply(value);
     public string? SetShortcut(ShortcutBinding value) => ApplyShortcut(value);
     public string? ClearHistory() { _preferences.ClearHistory(out var error); QueueUpdate(); return error; }
     public string? AddCurrentFavorite()
@@ -228,10 +218,22 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         if (_selected is null || !SourceSelection.IsLive(_selected)) return Localizer.T("Açık bir Explorer klasörü seçilemedi.");
         _preferences.AddFavorite(_selected.Path, _selected.DisplayName, out var error); QueueUpdate(); return error;
     }
-    public string? RemoveFavorite(string path) { _preferences.RemoveFavorite(path, out var error); QueueUpdate(); return error; }
-    private static void ShowSettingsError(string? error)
+    public string? AddFavoriteFolder(string path)
     {
-        if (error is not null) MessageBox.Show(error, "Klasör Geçiş", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        if (!CoreRules.TryNormalizePath(path, out var folder)) return Localizer.T("Bu konum bir klasör yolu değil.");
+        if (_preferences.Current.Favorites.Any(f => string.Equals(f.Path, folder, StringComparison.OrdinalIgnoreCase)))
+            return Localizer.T("Bu klasör zaten favorilerinizde.");
+        _preferences.AddFavorite(folder, Path.GetFileName(folder.TrimEnd('\\')), out var error); QueueUpdate(); return error;
+    }
+    public string? RenameFavorite(string path, string displayName) { _preferences.RenameFavorite(path, displayName, out var error); QueueUpdate(); return error; }
+    public string? MoveFavorite(string path, int offset) { _preferences.MoveFavorite(path, offset, out var error); QueueUpdate(); return error; }
+    public string? RemoveFavorite(string path) { _preferences.RemoveFavorite(path, out var error); QueueUpdate(); return error; }
+    public bool IsElevated => StartupSettings.IsAdministrator();
+    public void OpenDiagnostics()
+    {
+        Diagnostics.Flush();
+        try { Process.Start(new ProcessStartInfo("notepad.exe", Diagnostics.LogPath) { UseShellExecute = false }); }
+        catch (Exception e) { Diagnostics.WriteError("log-open", "notepad", e); }
     }
 
     private void OnWindowEvent(nint hook, uint ev, nint hwnd, int objectId, int childId, uint thread, uint time)
@@ -245,7 +247,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             long destroyedAt = WindowEventMilliseconds(time, Environment.TickCount64);
             if (_recency.TryGetValue(hwnd, out var visit) &&
                 (visit.ObservedAt < destroyedAt || !_windowExists(hwnd))) _recency.Remove(hwnd);
-            _autoPolicy.Destroyed(hwnd);
+            _autoPolicy.Destroyed(hwnd); _previous.Forget(hwnd);
             if (_pendingAuto?.Target.Handle == hwnd || _pendingAuto?.Source.Handle == hwnd) _pendingAuto = null;
             if (_activeAuto?.Target.Handle == hwnd || _activeAuto?.Source.Handle == hwnd) _navigation?.Cancel();
         }
@@ -307,12 +309,16 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         if (changed)
         {
             _lastForeground = foreground;
+            // Windows was possibly switched between light and dark while another window was in front.
+            AppTheme.Refresh();
             _refreshPolicy.ForegroundChanged(_foregroundWasExplorer, active);
             _foregroundWasExplorer = active;
             if (active) _recency[foreground] = (++_sequence, Environment.TickCount64);
             if (_busy && foreground != _target?.Handle) _navigation?.Cancel();
         }
         if (!_enabled) { HideBar(); return; }
+        // The settings window's own folder picker is not another program's file dialog.
+        if (_settingsWindow is { IsHandleCreated: true } settings && Native.Owner(foreground) == settings.Handle) { _target = null; HideBar(); return; }
         // A running or pending switch reads its own source; a full scan would only delay it.
         if (!_busy && _pendingAuto?.Target.Handle != foreground && _refreshPolicy.ShouldRefresh(_autoClock.ElapsedMilliseconds, active, _refreshing)) RefreshSources(active);
 
@@ -320,8 +326,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         var previousTarget = _target?.Handle;
         var ordered = SourceSelection.Order(_folders, _recency, SourceSelection.IsLive);
         _selected = ordered.FirstOrDefault();
-        _sourceMenu.Text = Localizer.Message(_sourceError ?? _preferences.Error ?? _settingsError) ?? (_selected is null ? Localizer.T("Açık klasör bekleniyor") : Localizer.F("Kaynak: {0}", _selected.DisplayName));
-        _sourceMenu.ToolTipText = _sourceMenu.Text;
+        ShowProblem();
         if (_busy)
         {
             if (_target is null || !_target.IsCurrent()) HideBar();
@@ -345,24 +350,35 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             }
             if (_enabled && _foregroundHookAvailable && _preferences.Current.AutoSwitchEnabled && WindowIdentity.Read(_target.Handle) is { } id)
             {
-                bool eligible = DialogInteraction.TryCapture(_target, ReadFilename(_target)) is not null;
-                _autoPolicy.Observe(new(WindowIdentity.ForDialog(_target), ForegroundKind.Dialog, eligible), _autoClock.ElapsedMilliseconds,
+                bool eligible = DialogInteraction.AllowsAutomatic(_target, ReadFilename(_target));
+                _autoPolicy.Check(WindowIdentity.ForDialog(_target), eligible, _autoClock.ElapsedMilliseconds,
                     _enabled && _foregroundHookAvailable && _preferences.Current.AutoSwitchEnabled);
             }
         }
         var folderState = _preferences.Current;
         bool hasSaved = folderState.Favorites.Length > 0 || (folderState.HistoryEnabled && folderState.Recent.Length > 0);
-        if (_target is null || (_selected is null && !hasSaved)) { HideBar(); return; }
+        string? folder = _target?.CurrentFolder(), previous = _previous.For(_target, folder);
+        // The dialog reached another folder after all, or the person moved it: the error is history.
+        if (_failureShown && folder is not null && !string.Equals(folder, _failedIn, StringComparison.OrdinalIgnoreCase)) { _failureShown = false; _bar.SetStatus(null, false); }
+        if (_target is null || (_selected is null && !hasSaved && previous is null)) { HideBar(); return; }
         if (_selected is null) UnregisterShortcut();
         if (_selected is not null && !_shortcut.Active && _hotkeyAttempt != _target.Handle)
         {
             _hotkeyAttempt = _target.Handle;
-            if (!_shortcut.Register()) Diagnostics.Write("shortcut-unavailable", "The configured shortcut could not be registered.");
+            if (!_shortcut.Register())
+            {
+                Diagnostics.Write("shortcut-unavailable", "The configured shortcut could not be registered.");
+                // Said once; the tooltip of the front folder keeps the information.
+                if (_shortcutReported != _shortcut.Binding) _bar.ShowNotice(Localizer.F("{0} kullanılamıyor", _shortcut.Binding.DisplayText), isError: true);
+                _shortcutReported = _shortcut.Binding;
+            }
         }
-        _bar.SetFolder(_selected, _shortcut.Active);
-        _bar.SetOtherFoldersAvailable(ordered.Count > 0 || hasSaved);
+        _bar.SetContent(new(Row(ordered), _shortcut.Active, ordered.Count > 0 || hasSaved, previous));
         PositionBar();
     }
+
+    private IReadOnlyList<FolderChoice> Row(IReadOnlyList<FolderLocation> open) => RowChoices.Build(open,
+        SourceSelection.OtherTabs(SourceSelection.Order(_tabs, _recency, SourceSelection.IsLive), open), _preferences.Current.Favorites, _preferences.RecentFor(null));
 
     private async void RefreshSources(bool active)
     {
@@ -407,6 +423,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         }
         finally
         {
+            if (!tolerated) _tabs = success ? _source.BackgroundTabs : [];
             _refreshPolicy.Completed(active, success || tolerated);
             if (tolerated) _refreshPolicy.Invalidate();
             _refreshing = false; if (!_disposed) QueueUpdate();
@@ -425,12 +442,16 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     {
         if (_target is null) return;
         CoreRules.AttachBar(Native.Frame(_target.Handle), Native.WorkArea(_target.Handle),
-            () => (int)Native.GetDpiForWindow(_bar.Handle), bounds => _bar.AttachTo(_target.Handle, bounds));
+            () => (int)Native.GetDpiForWindow(_bar.Handle), _bar.Measure, bounds => _bar.AttachTo(_target.Handle, bounds));
     }
 
-    internal static (string? Message, bool Brief) Outcome(NavigationResult result, bool automatic) =>
-        result.Code == "already-there" ? (automatic ? null : result.Message, !automatic)
-            : (result.Success && result.Interaction != InteractionRestore.Skipped ? null : result.Message, false);
+    internal static string? Outcome(NavigationResult result, bool automatic) =>
+        result.Code == "already-there" ? automatic ? null : result.Message
+            : result.Success && result.Interaction != InteractionRestore.Skipped ? null : result.Message;
+
+    private string NameOf(FolderRequest? request) => request is null ? _selected?.DisplayName ?? ""
+        : request.Origin == FolderOrigin.Favorite && _preferences.Current.Favorites.FirstOrDefault(f => string.Equals(f.Path, request.Path, StringComparison.OrdinalIgnoreCase)) is { } favorite
+            ? favorite.DisplayName : request.ExplorerSource?.DisplayName ?? FolderChoice.NameOf(request.Path);
 
     private void HideBar()
     {
@@ -443,25 +464,34 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         _shortcut.Unregister(); _hotkeyAttempt = 0;
     }
 
+    private void PopulateMenu(ContextMenuStrip menu, string? application, int maximumWidth, Action<FolderRequest> navigate)
+    {
+        var open = SourceSelection.Order(_folders, _recency, SourceSelection.IsLive);
+        FolderMenu.Populate(menu, open, _preferences, application, _selected, navigate,
+            error => { _failureShown = false; _bar.SetStatus(error, error is not null); QueueUpdate(); }, maximumWidth,
+            () => _bar.BeginInvoke(() => ShowSettings()),
+            SourceSelection.OtherTabs(SourceSelection.Order(_tabs, _recency, SourceSelection.IsLive), open), _bar.VisibleChoices, (int)Native.GetDpiForWindow(_bar.Handle));
+    }
+
     private void ShowOtherFolders()
     {
         if (_busy || _target is null || !_target.IsCurrent()) return;
+        if (Environment.TickCount64 - _menuDismissed < 500) { _menuDismissed = 0; return; }
         ResetAutomatic();
         var target = _target;
-        int maximumWidth = Math.Min((int)(700 * _bar.DeviceDpi / 96d), Screen.FromControl(_bar).WorkingArea.Width - 16);
-        _foldersMenu.MaximumSize = new Size(maximumWidth, Math.Max(100, Screen.FromControl(_bar).WorkingArea.Height - 16));
-        FolderMenu.Populate(_foldersMenu, SourceSelection.Order(_folders, _recency, SourceSelection.IsLive), _preferences,
-            _preferences.Current.HistoryEnabled ? ApplicationIdentity(target) : null, _selected, request =>
+        var screen = Screen.FromControl(_bar).WorkingArea;
+        int maximumWidth = screen.Width - 16;
+        _foldersMenu.MaximumSize = new Size(maximumWidth, Math.Max(100, screen.Height - 16));
+        PopulateMenu(_foldersMenu, _preferences.Current.HistoryEnabled ? ApplicationIdentity(target) : null, maximumWidth, request =>
         {
             _bar.BeginInvoke(() =>
             {
                 if (!_disposed && _target == target && target.IsCurrent()) Navigate(request);
             });
-        }, error => { _bar.SetStatus(error, error is not null); QueueUpdate(); }, maximumWidth,
-            () => _bar.BeginInvoke(() => ShowSettings()));
+        });
         if (_foldersMenu.Items.Count == 0) return;
-        _choosingSource = true;
-        _foldersMenu.Show(_bar.MenuPosition, ToolStripDropDownDirection.AboveRight);
+        _choosingSource = true; _bar.MarkMenu(true);
+        _foldersMenu.Show(_bar.Bounds, screen);
     }
 
     private static string? ReadFilename(DialogTarget target) => target.FilenameEdit != 0 && Native.TryReadText(target.FilenameEdit, out var name) ? name : null;
@@ -485,7 +515,16 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         string step = "wait-for-input";
         _busy = true;
         _navigation = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
-        _bar.SetStatus(Localizer.T("Klasöre geçiliyor…"), false);
+        _failed = requested;
+        _failureShown = false; string? origin = target.CurrentFolder();
+        void Fail(string message, string? folder = null, bool canRetry = true)
+        {
+            if (_disposed) return;
+            _bar.SetStatus(message, true, canRetry: canRetry, folder: folder);
+            // No folder at all means a place such as This PC; any folder after that is a change.
+            _failedIn = target.CurrentFolder() ?? origin; _failureShown = true;
+        }
+        _bar.BeginProgress(Localizer.T("Klasöre geçiliyor…"), requested);
         try
         {
             if (autoIntent is not null)
@@ -503,7 +542,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             if (autoIntent is not null)
             {
                 var settleClock = Stopwatch.StartNew();
-                while (DialogInteraction.TryCapture(target, ReadFilename(target)) is null)
+                while (!DialogInteraction.AllowsAutomatic(target, ReadFilename(target)))
                 {
                     if (!target.IsCurrent() || settleClock.ElapsedMilliseconds > 350 || !automaticInput!.Unchanged(initialInput)) return;
                     await Task.Delay(20, _navigation.Token);
@@ -515,7 +554,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             {
                 if (!CoreRules.TryNormalizePath(requested.Path, out var savedPath))
                 {
-                    if (!_disposed) _bar.SetStatus(Localizer.T("Kayıtlı klasöre erişilemiyor; geçiş yapılmadı."), true);
+                    Fail(Localizer.T("Kayıtlı klasöre erişilemiyor; geçiş yapılmadı."));
                     return;
                 }
                 destination = savedPath;
@@ -532,7 +571,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
                     : requested?.ExplorerSource is { } chosen ? SourceSelection.Resolve(chosen, ordered) : ordered.FirstOrDefault();
                 if (currentSource is null)
                 {
-                    if (!_disposed) _bar.SetStatus(Localizer.T("Kaynak klasör değişti veya kapandı; tekrar seçin."), true);
+                    Fail(Localizer.T("Kaynak klasör değişti veya kapandı; tekrar seçin."), canRetry: false);
                     return;
                 }
                 // One window is not the whole list; fill an empty list as soon as this ends.
@@ -540,8 +579,13 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
                 _folders = complete ? fresh : SourceSelection.Merge(_folders, currentSource);
                 // A menu choice does not become the preferred source: the next update would
                 // switch back to the most recent one and clear this switch's result message.
-                if (requested is null) _selected = currentSource;
-                _bar.SetFolder(currentSource, _shortcut.Active);
+                if (requested is null)
+                {
+                    _selected = currentSource;
+                    // The row can still show the folder from before the visit to Explorer.
+                    _bar.SetContent(new(Row(SourceSelection.Order(_folders, _recency, SourceSelection.IsLive)), _shortcut.Active, true, _previous.For(target, target.CurrentFolder())));
+                    if (target.IsCurrent()) PositionBar();
+                }
                 destination = currentSource.Path;
             }
             step = "check-folder";
@@ -549,33 +593,36 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             if (availability != FolderAvailabilityStatus.Directory)
             {
                 Diagnostics.Write("folder-unavailable", "origin=" + (requested?.Origin.ToString() ?? "OpenExplorer") + "; status=" + availability);
-                if (!_disposed) _bar.SetStatus(FolderAvailability.Describe(availability), true);
+                Fail(FolderAvailability.Describe(availability, NameOf(requested)), NameOf(requested));
                 return;
             }
             if (autoIntent is not null && (!autoIntent.Target.Matches(target) || !autoIntent.Source.IsLive || !automaticInput!.Unchanged(initialInput) ||
                 !_preferences.Current.AutoSwitchEnabled)) return;
             if (!target.IsCurrent())
             {
-                if (!_disposed) _bar.SetStatus(Localizer.T("Kaynak veya dosya penceresi değişti; tekrar deneyin."), true);
+                Fail(Localizer.T("Kaynak veya dosya penceresi değişti; tekrar deneyin."));
                 return;
             }
             if (autoIntent is not null && string.Equals(target.CurrentFolder(), destination, StringComparison.OrdinalIgnoreCase)) return;
             step = "navigate-dialog";
+            string? before = target.CurrentFolder();
             var result = await DialogNavigator.NavigateAsync(target, destination, _navigation.Token,
                 allowPointerMotion: autoIntent is null,
                 releaseKey: requested is null && autoIntent is null ? _shortcut.Binding.Key : 0);
             Diagnostics.Write("navigation", result.Code + "; trigger=" + (autoIntent is not null ? "automatic" : requested?.Origin.ToString() ?? "manual") +
                 "; filenamePreserved=" + result.FilenamePreserved + "; filterPreserved=" + result.FilterPreserved);
+            if (result.ActualFolder is { } actual) _previous.Remember(target, before, actual);
             if (!_disposed)
             {
-                var (message, brief) = Outcome(result, autoIntent is not null);
-                if (brief && message is not null) _bar.ShowNotice(message);
-                else _bar.SetStatus(message, !result.Success, informational: result.Success);
+                string? message = Outcome(result, autoIntent is not null);
+                if (result.Success && message is not null) _bar.ShowNotice(message);
+                else if (message is not null) Fail(message);
+                else _bar.SetStatus(null, false);
             }
             step = "record-history";
             if (result.Success && _preferences.Current.HistoryEnabled &&
                 !_preferences.RecordSuccess(result.ActualFolder ?? destination, ApplicationIdentity(target), historyEpoch, out var historyError) && !_disposed)
-                _bar.SetStatus(historyError ?? Localizer.T("Klasöre geçildi; geçmiş kaydedilemedi."), false, informational: true);
+                _bar.ShowNotice(historyError ?? Localizer.T("Klasöre geçildi; geçmiş kaydedilemedi."));
         }
         catch (OperationCanceledException)
         {
@@ -587,13 +634,13 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
             if (!_disposed)
             {
                 _sourceError = Localizer.T("Explorer yanıt vermiyor. Devam ederse Klasör Geçiş'i yeniden başlatın.");
-                _bar.SetStatus(Localizer.T("Explorer yanıt vermiyor; geçiş yapılmadı."), true);
+                Fail(Localizer.T("Explorer yanıt vermiyor; geçiş yapılmadı."));
             }
         }
         catch (Exception e)
         {
             Diagnostics.WriteError("navigation-exception", step, e);
-            if (!_disposed) _bar.SetStatus(Localizer.T("Geçiş tamamlanamadı; tekrar deneyin."), true);
+            Fail(Localizer.T("Geçiş tamamlanamadı; tekrar deneyin."));
         }
         finally
         {
@@ -612,7 +659,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         if (!_disposed && disposing)
         {
             _disposed = true; _lifetime.Cancel(); _navigation?.Cancel();
-            Localizer.Changed -= OnLanguageChanged;
+            Localizer.Changed -= ReplaceMenus; AppTheme.Changed -= ReplaceMenus;
             _timer.Stop(); _timer.Dispose();
             foreach (var hook in _hooks) Native.UnhookWinEvent(hook);
             _recency.Clear();
@@ -626,7 +673,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         base.Dispose(disposing);
     }
 
-    private void RestartElevated()
+    public void RestartElevated()
     {
         if (StartupSettings.IsAdministrator()) return;
         try

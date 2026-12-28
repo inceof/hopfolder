@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -13,6 +14,7 @@ internal static class Program
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
+        AppTheme.Refresh();
         if (!ProfilePaths.TryParse(args, out var profile, out var profileError) || !ProfilePaths.Select(profile, out profileError))
         {
             MessageBox.Show(profileError, "Klasör Geçiş", MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -41,7 +43,8 @@ internal static class Program
                 if (e.ExceptionObject is Exception error) Diagnostics.WriteError("unhandled", "app-domain", error);
                 else Diagnostics.Write("unhandled", e.ExceptionObject.GetType().Name);
             };
-            using var context = new FolderAppContext();
+            bool firstRun = FirstRun.Prepare(ProfilePaths.DirectoryPath, CultureInfo.CurrentUICulture);
+            using var context = new FolderAppContext(firstRun: firstRun);
             Application.Run(context);
         }
         finally { single.ReleaseMutex(); }

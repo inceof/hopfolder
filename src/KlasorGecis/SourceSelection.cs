@@ -11,6 +11,10 @@ internal static class SourceSelection
         folders.Where(isLive).OrderByDescending(f => recency.TryGetValue(f.WindowHandle, out var visit)
             ? visit.Order : long.MinValue).ToArray();
 
+    /// <summary>Folders reachable only through a tab that is not in front.</summary>
+    internal static IReadOnlyList<FolderLocation> OtherTabs(IEnumerable<FolderLocation> tabs, IReadOnlyList<FolderLocation> open) =>
+        tabs.ExceptBy(open.Select(f => f.Path), f => f.Path, StringComparer.OrdinalIgnoreCase).ToArray();
+
     internal static IReadOnlyList<nint> PreferredWindows(IReadOnlyDictionary<nint, (long Order, long ObservedAt)> recency) =>
         recency.OrderByDescending(visit => visit.Value.Order).Select(visit => visit.Key).ToArray();
 

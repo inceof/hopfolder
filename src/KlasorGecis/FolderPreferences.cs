@@ -65,6 +65,31 @@ internal sealed class PreferencesStore
     }
     internal bool RemoveFavorite(string normalizedPath, out string? error) => Update(s => s with
     { Favorites = s.Favorites.Where(f => !SamePath(f.Path, normalizedPath)).ToArray() }, false, out error);
+    internal bool RenameFavorite(string normalizedPath, string displayName, out string? error)
+    {
+        // Pasted text can contain line breaks or tabs; a name is one line.
+        string label = string.Join(' ', new string(displayName.Select(c => char.IsControl(c) ? ' ' : c).ToArray())
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        if (label.Length == 0) { error = Localizer.T("Bir ad yazın."); return false; }
+        return Update(s => s with { Favorites = s.Favorites.Select(f => SamePath(f.Path, normalizedPath) ? f with { DisplayName = label } : f).ToArray() }, false, out error);
+    }
+    /// <summary>The array order is the order shown everywhere; the file format does not change.</summary>
+    internal bool MoveFavorite(string normalizedPath, int offset, out string? error)
+    {
+        lock (gate)
+        {
+            error = null;
+            int from = Array.FindIndex(state.Favorites, f => SamePath(f.Path, normalizedPath));
+            int to = Math.Clamp(from + offset, 0, Math.Max(0, state.Favorites.Length - 1));
+            if (from < 0 || from == to) return true;
+            return Update(s =>
+            {
+                var order = s.Favorites.ToList(); var moved = order[from];
+                order.RemoveAt(from); order.Insert(to, moved);
+                return s with { Favorites = order.ToArray() };
+            }, false, out error);
+        }
+    }
 
     internal bool RecordSuccess(string path, string? appIdentity, long expectedEpoch, out string? error)
     {

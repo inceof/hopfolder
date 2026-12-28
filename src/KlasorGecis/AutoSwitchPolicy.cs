@@ -28,10 +28,22 @@ internal sealed class AutoSwitchPolicy
         if (lastDialog?.Handle == handle || armedDialog?.Handle == handle || visitedSource?.Handle == handle) Reset();
     }
 
+    /// <summary>
+    /// A check between foreground events only learns whether the dialog may start a round trip.
+    /// The foreground window can change before its event arrives, and an event can arrive before
+    /// the window changes; only the event itself may end a round trip and start the switch.
+    /// </summary>
+    internal void Check(WindowIdentity dialog, bool eligible, long elapsedMilliseconds, bool enabled)
+    {
+        if (!enabled) { Reset(); return; }
+        Expire(elapsedMilliseconds);
+        if (armedDialog is null) Remember(dialog, eligible);
+    }
+
     internal AutoSwitchIntent? Observe(ForegroundObservation observation, long elapsedMilliseconds, bool enabled)
     {
         if (!enabled) { Reset(); return null; }
-        if (armedDialog is not null && (elapsedMilliseconds < started || elapsedMilliseconds - started > 30000)) Reset();
+        Expire(elapsedMilliseconds);
         switch (observation.Kind)
         {
             case ForegroundKind.Other: Reset(); return null;
@@ -40,10 +52,7 @@ internal sealed class AutoSwitchPolicy
                     (observation.Window.AddressRoot == 0 || armed.AddressRoot == observation.Window.AddressRoot) && visitedSource is { } source
                     ? new(armed, source, generation) : null;
                 armedDialog = visitedSource = null;
-                // Deactivation can remove child focus just before EVENT_SYSTEM_FOREGROUND.
-                // Keep a known candidate for the same dialog; return-time eligibility is rechecked.
-                lastDialog = observation.EligibleDialog ? observation.Window :
-                    lastDialog is { } known && known.SameWindow(observation.Window) ? known : null;
+                Remember(observation.Window, observation.EligibleDialog);
                 return intent;
             case ForegroundKind.Explorer:
                 if (lastDialog is { } dialog)
@@ -55,4 +64,14 @@ internal sealed class AutoSwitchPolicy
             default: Reset(); return null;
         }
     }
+
+    private void Expire(long elapsedMilliseconds)
+    {
+        if (armedDialog is not null && (elapsedMilliseconds < started || elapsedMilliseconds - started > 30000)) Reset();
+    }
+
+    // Deactivation can remove child focus just before EVENT_SYSTEM_FOREGROUND.
+    // Keep a known candidate for the same dialog; return-time eligibility is rechecked.
+    private void Remember(WindowIdentity dialog, bool eligible) => lastDialog = eligible ? dialog :
+        lastDialog is { } known && known.SameWindow(dialog) ? known : null;
 }

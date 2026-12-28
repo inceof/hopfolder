@@ -37,43 +37,26 @@ internal static class NativeUiTests
             var action = new StartupSettingAction(() => false, _ => (false, ""));
             return !string.IsNullOrWhiteSpace(action.Apply(true));
         });
-        check("folder tabs change the visible origin without navigating", () => InSta(() => PreferencesTests.WithFile(path =>
+        check("recent folders open in place without navigating and close again", () => InSta(() => PreferencesTests.WithFile(path =>
         {
             var preferences = new PreferencesStore(path);
-            preferences.AddFavorite(@"D:\Favori Çınar", "Çınar", out _);
-            using var menu = new ContextMenuStrip();
-            FolderRequest? selected = null;
-            FolderMenu.Populate(menu, [new(11, 22, @"D:\Kaynak", "Kaynak")], preferences, null, null,
-                request => selected = request, _ => { }, 420);
-            var tabs = menu.Items.OfType<ToolStripControlHost>().Select(h => h.Control).OfType<ToolStrip>().SingleOrDefault();
-            if (tabs?.Items["FavoriteFoldersTab"] is not ToolStripButton favoriteTab) return false;
-            favoriteTab.PerformClick();
-            var choices = menu.Items.Cast<ToolStripItem>().Where(i => i.Available && i.Tag is FolderRequest).ToArray();
-            if (selected is not null || choices.Length != 1 || choices[0].Tag is not FolderRequest { Origin: FolderOrigin.Favorite }) return false;
-            choices[0].PerformClick();
-            return selected is { Origin: FolderOrigin.Favorite, ExplorerSource: null, Path: @"D:\Favori Çınar" };
+            preferences.SetHistory(true, out _); preferences.RecordSuccess(@"D:\Son Çınar", null, preferences.HistoryEpoch, out _);
+            using var menu = new FolderPickerMenu(); FolderRequest? selected = null;
+            FolderMenu.Populate(menu, [new(11, 22, @"D:\Kaynak", "Kaynak")], preferences, null, null, request => selected = request, _ => { }, 420);
+            ToolStripItem[] Recent() => menu.Items.Cast<ToolStripItem>().Where(i => i.Available && i.Tag is FolderRequest { Origin: FolderOrigin.Recent }).ToArray();
+            if (menu.Items["RecentFolders"] is not ToolStripMenuItem heading || Recent().Length != 0) return false;
+            heading.PerformClick(); if (selected is not null || Recent().Length != 1) return false;
+            heading.PerformClick(); if (Recent().Length != 0) return false;
+            heading.PerformClick(); Recent()[0].PerformClick();
+            return selected is { Origin: FolderOrigin.Recent, ExplorerSource: null, Path: @"D:\Son Çınar" };
         })));
-        check("saved folder tab is initially usable with no open Explorer", () => InSta(() => PreferencesTests.WithFile(path =>
+        check("saved folders are listed with no open Explorer and an empty history has no line", () => InSta(() => PreferencesTests.WithFile(path =>
         {
             var preferences = new PreferencesStore(path);
             preferences.AddFavorite(@"D:\Favori", "Favori", out _);
             using var menu = new ContextMenuStrip();
             FolderMenu.Populate(menu, [], preferences, null, null, _ => { }, _ => { }, 300);
-            var tabs = menu.Items.OfType<ToolStripControlHost>().Select(h => h.Control).OfType<ToolStrip>().SingleOrDefault();
-            return tabs?.Items["FavoriteFoldersTab"] is ToolStripButton { Checked: true } &&
-                menu.Items.Cast<ToolStripItem>().Any(i => i.Available && i.Tag is FolderRequest { Origin: FolderOrigin.Favorite });
-        })));
-        check("Ctrl Tab cycles folder origins without invoking a navigation request", () => InSta(() => PreferencesTests.WithFile(path =>
-        {
-            var preferences = new PreferencesStore(path);
-            preferences.AddFavorite(@"D:\Favori", "Favori", out _);
-            using var menu = new FolderPickerMenu();
-            int requests = 0;
-            FolderMenu.Populate(menu, [new(11, 22, @"D:\Kaynak", "Kaynak")], preferences, null, null, _ => requests++, _ => { }, 420);
-            var method = typeof(FolderPickerMenu).GetMethod("ProcessDialogKey", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            bool handled = (bool)method.Invoke(menu, [Keys.Control | Keys.Tab])!;
-            var tabs = menu.Items.OfType<ToolStripControlHost>().Select(h => h.Control).OfType<ToolStrip>().Single();
-            return handled && requests == 0 && tabs.Items["FavoriteFoldersTab"] is ToolStripButton { Checked: true };
+            return menu.Items["RecentFolders"] is null && menu.Items.Cast<ToolStripItem>().Any(i => i.Available && i.Tag is FolderRequest { Origin: FolderOrigin.Favorite });
         })));
         check("tray exposes the unified settings entry without writing preferences", () => InSta(() => PreferencesTests.WithFile(path =>
         {
@@ -81,18 +64,20 @@ internal static class NativeUiTests
             var tray = (NotifyIcon)typeof(FolderAppContext).GetField("_tray", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(context)!;
             return tray.ContextMenuStrip?.Items["AppSettings"] is ToolStripMenuItem && !File.Exists(path);
         })));
-        check("leaving favorites releases tooltips of disposed page controls", () => InSta(() => PreferencesTests.WithFile(path =>
+        check("a new language rebuilds the page and releases tooltips of disposed controls", () => InSta(() => PreferencesTests.WithFile(path =>
         {
-            var preferences = new PreferencesStore(path);
-            preferences.AddFavorite(@"D:\Favori Çınar", "Çınar", out _);
-            using var context = new FolderAppContext(Path.Combine(Path.GetDirectoryName(path)!, "shortcut.json"), new EmptySource());
-            using var window = new SettingsWindow(context);
-            window.SelectPage("favorites");
-            var label = DataLabels(window).First();
-            var tips = (ToolTip)typeof(SettingsWindow).GetField("tips", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
-            if (string.IsNullOrEmpty(tips.GetToolTip(label))) return false;
-            window.SelectPage("general");
-            return label.IsDisposed && string.IsNullOrEmpty(tips.GetToolTip(label));
+            string previous = Localizer.Current;
+            try
+            {
+                new PreferencesStore(path).AddFavorite(@"D:\Favori Çınar", "Çınar", out _);
+                using var context = new FolderAppContext(Path.Combine(Path.GetDirectoryName(path)!, "shortcut.json"), new EmptySource());
+                using var window = new SettingsWindow(context);
+                var label = DataLabels(window).First();
+                var tips = (ToolTip)typeof(SettingsWindow).GetField("tips", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+                if (string.IsNullOrEmpty(tips.GetToolTip(label)) || context.SetLanguage("en") is not null) return false;
+                return label.IsDisposed && string.IsNullOrEmpty(tips.GetToolTip(label)) && DataLabels(window).Count() == 2 && DataLabels(window).First().Text == "Çınar";
+            }
+            finally { Localizer.SetCurrent(previous); }
         })));
         check("refreshing favorites releases old tooltips and preserves current labels", () => InSta(() => PreferencesTests.WithFile(path =>
         {
@@ -101,7 +86,6 @@ internal static class NativeUiTests
             preferences.AddFavorite(@"D:\Diğer", "Diğer", out _);
             using var context = new FolderAppContext(Path.Combine(Path.GetDirectoryName(path)!, "shortcut.json"), new EmptySource());
             using var window = new SettingsWindow(context);
-            window.SelectPage("favorites");
             var oldLabels = DataLabels(window).ToArray();
             var tips = (ToolTip)typeof(SettingsWindow).GetField("tips", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
             if (context.RemoveFavorite(@"D:\Favori Çınar") is not null) return false;
@@ -139,7 +123,6 @@ internal static class NativeUiTests
                 using var context = new FolderAppContext(Path.Combine(Path.GetDirectoryName(path)!, "shortcut.json"), new EmptySource());
                 if (context.SetLanguage("en") is not null) return false;
                 using var window = new SettingsWindow(context);
-                window.SelectPage("privacy");
                 return window.Controls.Find("ClearHistory", true).Single().Text == "Clear";
             }
             finally { Localizer.SetCurrent(previous); }

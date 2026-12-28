@@ -1,7 +1,7 @@
 namespace KlasorGecis;
 
 internal sealed record DialogTarget(nint Handle, uint ProcessId, uint ThreadId, long ProcessCreated,
-    nint AddressRoot, nint FilenameEdit, nint FilterCombo)
+    nint AddressRoot, nint FilenameEdit, nint FilterCombo, nint FolderEdit = 0)
 {
     internal static DialogTarget? Detect(nint handle)
     {
@@ -27,11 +27,15 @@ internal sealed record DialogTarget(nint Handle, uint ProcessId, uint ThreadId, 
                 !Native.Children(h).Any(c => Native.Class(c) == "Edit")).ToArray();
             if (selectors.Length == 1) combo = selectors[0];
         }
+        // A folder picker has its own box and no filename or file type. Their absence alone
+        // proves nothing: an open or save dialog looks the same while it is being built.
+        var folder = filename != 0 || combo != 0 ? 0 : children.FirstOrDefault(h => Native.Class(h) == "Edit" &&
+            Native.GetDlgCtrlID(h) == 1152 && Native.GetParent(h) == handle);
         var thread = Native.GetWindowThreadProcessId(handle, out var pid);
         // Elevated dialogs are also detected. Windows UIPI may independently reject
         // navigation; no elevation request or privileged helper is ever started.
         var created = Native.ProcessCreation(pid);
-        return created == 0 ? null : new(handle, pid, thread, created, address, filename, combo);
+        return created == 0 ? null : new(handle, pid, thread, created, address, filename, combo, folder);
     }
 
     internal bool IsCurrent(bool requireForeground = true)
@@ -43,10 +47,13 @@ internal sealed record DialogTarget(nint Handle, uint ProcessId, uint ThreadId, 
         return thread == ThreadId && pid == ProcessId && Native.ProcessCreation(pid) == ProcessCreated &&
                Native.IsChild(Handle, AddressRoot) && Native.Class(AddressRoot) == "Address Band Root" &&
                // A dialog may recreate its filename control; a stale handle must be detected again.
-               (FilenameEdit == 0 || Native.IsChild(Handle, FilenameEdit));
+               (InputEdit == 0 || Native.IsChild(Handle, InputEdit));
     }
 
-    internal bool IsAddressEdit(nint h) => h != 0 && h != FilenameEdit && Native.IsChild(AddressRoot, h) &&
+    /// <summary>The box a person types into: the filename, or the folder name in a folder picker.</summary>
+    internal nint InputEdit => FilenameEdit != 0 ? FilenameEdit : FolderEdit;
+
+    internal bool IsAddressEdit(nint h) => h != 0 && h != InputEdit && Native.IsChild(AddressRoot, h) &&
         Native.Class(h) == "Edit" && Native.IsWindowVisible(h) && Native.IsWindowEnabled(h);
 
     internal string? CurrentFolder()

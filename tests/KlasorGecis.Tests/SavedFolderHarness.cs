@@ -54,11 +54,15 @@ internal static class SavedFolderHarness
             if (!preferences.SetLanguage(code, out var languageError)) throw new Exception(languageError);
             Localizer.SetCurrent(code);
         }
+        // The first three favorites have their own buttons in the row, so the menu does not list them.
+        for (int i = 1; i <= 3; i++) preferences.AddFavorite(Directory.CreateDirectory(Path.Combine(root, "Satır " + i)).FullName, "Satır " + i, out _);
         preferences.AddFavorite(destination, "Çınar favorisi", out _);
         preferences.AddFavorite(file, "Artık klasör değil", out _);
         string longFolder = Directory.CreateDirectory(Path.Combine(root, "Uzun görünen ad")).FullName;
         preferences.AddFavorite(longFolder, string.Concat(Enumerable.Repeat("Çınar 🌳 uzun görünen ad ", 35)), out _);
         preferences.SetHistory(true, out _);
+        string recentFolder = Directory.CreateDirectory(Path.Combine(root, "Son Çınar")).FullName;
+        preferences.RecordSuccess(recentFolder, null, preferences.HistoryEpoch, out _);
         try
         {
             if (executable is not null)
@@ -70,7 +74,7 @@ internal static class SavedFolderHarness
             }
             using var context = executable is null ? new FolderAppContext(Path.Combine(root, "shortcut.json"), new EmptySource()) : null;
             RunDialog(context, initial, destination, FolderOrigin.Favorite, false, true);
-            RunDialog(context, initial, destination, FolderOrigin.Recent, true, true);
+            RunDialog(context, initial, recentFolder, FolderOrigin.Recent, true, true);
             RunDialog(context, initial, file, FolderOrigin.Favorite, false, false, destination);
             var after = new PreferencesStore(preferencesPath);
             Record("only verified successful folder appears in persisted history", after.Current.Recent.Any(r => r.Path == destination) &&
@@ -169,38 +173,22 @@ internal static class SavedFolderHarness
                 if (context is not null)
                 {
                     var menu = (ContextMenuStrip)typeof(FolderAppContext).GetField("_foldersMenu", flags)!.GetValue(context)!;
-                    var tabs = menu.Items.OfType<ToolStripControlHost>().Select(h => h.Control).OfType<ToolStrip>().Single();
-                    var tab = tabs.Items[origin == FolderOrigin.Favorite ? "FavoriteFoldersTab" : "RecentFoldersTab"]!;
-                    if (!Click(target, menu.Handle, tabs.PointToScreen(Center(tab.Bounds)))) throw new Exception("Folder tab could not be clicked.");
-                    await Task.Delay(100);
-                    Record("folder tab preserves dialog foreground and existing input focus", target.IsCurrent() && Native.Focus(target.ThreadId) == beforeMenuFocus && menu.Visible);
-                    Record("folder category strip spans the popup without a wide empty trailing area", menu.DisplayRectangle.Width - tabs.Width <= 24 * menu.DeviceDpi / 96);
-                    results.Add(new { Name = "popup geometry", Client = menu.ClientSize, Display = menu.DisplayRectangle,
-                        Tabs = tabs.Size, Maximum = menu.MaximumSize,
-                        Items = menu.Items.Cast<ToolStripItem>().Where(i => i.Available).Select(i => new { Kind = i.GetType().Name, i.Size,
-                            Preferred = i.GetPreferredSize(Size.Empty), TextWidth = TextRenderer.MeasureText(i.Text, menu.Font).Width }).ToArray() });
-                    var arrows = new List<(Rectangle Arrow, Size Item)>();
-                    ToolStripArrowRenderEventHandler observeArrow = (_, e) => { if (e.Item is { } row) arrows.Add((e.ArrowRectangle, row.Size)); };
-                    menu.Renderer.RenderArrow += observeArrow;
-                    try { menu.Invalidate(true); menu.Update(); }
-                    finally { menu.Renderer.RenderArrow -= observeArrow; }
-                    Record("submenu arrow is painted inside the visible footer row", arrows.Count > 0 &&
-                        arrows.All(a => new Rectangle(Point.Empty, a.Item).Contains(a.Arrow)));
-                    results.Add(new { Name = "submenu arrow geometry", Arrows = arrows.Select(a => new { a.Arrow, a.Item }).ToArray() });
-                    if (origin == FolderOrigin.Favorite && shouldNavigate)
+                    if (origin == FolderOrigin.Recent)
                     {
-                        if (!target.IsCurrent() || !Native.ModifiersReleased()) throw new Exception("Keyboard tab guard changed.");
-                        Native.Keys((0x11, false), (0x09, false), (0x09, true), (0x11, true)); await Task.Delay(100);
-                        Record("Ctrl Tab selects recent folders without changing native dialog focus", tabs.Items["RecentFoldersTab"] is ToolStripButton { Checked: true } && target.IsCurrent() && Native.Focus(target.ThreadId) == beforeMenuFocus);
-                        Native.Keys((0x11, false), (0x10, false), (0x09, false), (0x09, true), (0x10, true), (0x11, true)); await Task.Delay(100);
-                        Record("Ctrl Shift Tab returns to favorites without navigating", tabs.Items["FavoriteFoldersTab"] is ToolStripButton { Checked: true } && target.IsCurrent() && target.CurrentFolder() == initial);
+                        var heading = menu.Items["RecentFolders"]!;
+                        if (!Click(target, menu.Handle, menu.PointToScreen(Center(heading.Bounds)))) throw new Exception("Recent folders could not be opened.");
+                        await Task.Delay(100);
                     }
+                    Record("opened menu preserves dialog foreground and existing input focus", target.IsCurrent() && Native.Focus(target.ThreadId) == beforeMenuFocus && menu.Visible);
+                    results.Add(new { Name = "popup geometry", Client = menu.ClientSize, Display = menu.DisplayRectangle, Maximum = menu.MaximumSize,
+                        Items = menu.Items.Cast<ToolStripItem>().Where(i => i.Available).Select(i => new { Kind = i.GetType().Name, i.Bounds }).ToArray() });
+                    Record("every menu line stays inside the popup", menu.Items.Cast<ToolStripItem>().Where(i => i.Available).All(i => i.Bounds.Left >= 0 && i.Bounds.Right <= menu.Width));
                     var item = menu.Items.Cast<ToolStripItem>().Single(i => i.Tag is FolderRequest r && r.Origin == origin && r.Path == destination);
                     var longItem = menu.Items.Cast<ToolStripItem>().Single(i => i.Tag is FolderRequest r && r.Path.EndsWith("Uzun görünen ad", StringComparison.Ordinal));
                     var work = Screen.FromControl(menu).WorkingArea;
                     Record("long favorite caption stays within work area and retains full accessible name",
-                        work.Contains(menu.Bounds) && longItem.Text is { } caption && caption.EndsWith('…') &&
-                        longItem.AccessibleName is { } accessibleName && accessibleName.Length > caption.Length &&
+                        work.Contains(menu.Bounds) && longItem.Bounds.Right <= menu.Width &&
+                        longItem.AccessibleName is { Length: > 300 } &&
                         longItem.ToolTipText?.EndsWith("Uzun görünen ad", StringComparison.Ordinal) == true);
                     var captureBounds = menu.Bounds;
                     using (var bitmap = new Bitmap(captureBounds.Width, captureBounds.Height))
@@ -213,10 +201,13 @@ internal static class SavedFolderHarness
                 }
                 else
                 {
-                    var tab = FindAccessibleName(name => name == Localizer.T(origin == FolderOrigin.Favorite ? "Favoriler" : "Son klasörler"));
-                    if (!Click(target, tab.Window, tab.Point)) throw new Exception("Packaged folder tab could not be clicked.");
-                    await Task.Delay(100);
-                    Record("packaged folder tab preserves dialog foreground and existing input focus", target.IsCurrent() && Native.Focus(target.ThreadId) == beforeMenuFocus);
+                    if (origin == FolderOrigin.Recent)
+                    {
+                        var heading = FindAccessibleName(name => name.StartsWith(Localizer.T("Son klasörler") + ",", StringComparison.Ordinal));
+                        if (!Click(target, heading.Window, heading.Point)) throw new Exception("Packaged recent folders could not be opened.");
+                        await Task.Delay(100);
+                    }
+                    Record("packaged menu preserves dialog foreground and existing input focus", target.IsCurrent() && Native.Focus(target.ThreadId) == beforeMenuFocus);
                     (menuWindow, point) = FindAccessibleName(name => name.Contains(destination, StringComparison.OrdinalIgnoreCase));
                 }
                 if (!Click(target, menuWindow, point)) throw new Exception("Saved menu item could not be clicked.");
@@ -235,6 +226,17 @@ internal static class SavedFolderHarness
                     (context is not null || (shouldNavigate ? ReadSharedLog(logPath)[logStart..].Contains("navigation ok; trigger=" + origin) : RejectedSince(logStart))));
                 if (!shouldNavigate)
                 {
+                    nint Message() => Native.Children(barWindow).FirstOrDefault(h => Native.IsWindowVisible(h) && Native.Title(h).Contains("Artık klasör değil", StringComparison.Ordinal));
+                    Record("the row names the folder that could not be opened", Message() != 0);
+                    int retryLogStart = ReadSharedLog(logPath).Length;
+                    if (Message() is not 0 and var message)
+                    {
+                        if (!Click(target, message, Center(Native.Frame(message)))) throw new Exception("Retry could not be clicked.");
+                        var retryClock = Stopwatch.StartNew();
+                        while (retryClock.ElapsedMilliseconds < 3000 && !RejectedSince(retryLogStart)) await Task.Delay(30);
+                        await Task.Delay(200);
+                        Record("the retry tries the same folder again and keeps the dialog", RejectedSince(retryLogStart) && Message() != 0 && target.IsCurrent() && target.CurrentFolder() == initial);
+                    }
                     var row = Native.Frame(barWindow);
                     using var bitmap = new Bitmap(row.Width, row.Height);
                     using (var graphics = Graphics.FromImage(bitmap)) graphics.CopyFromScreen(row.Location, Point.Empty, row.Size);
@@ -284,7 +286,7 @@ internal static class SavedFolderHarness
                 {
                     if (!Click(target, arrowWindow, Center(Native.Frame(arrowWindow)))) throw new Exception("Settings menu could not be reopened.");
                     await Task.Delay(120);
-                    var settingsItem = FindAccessibleName(name => name == Localizer.T("Ayarlar…"));
+                    var settingsItem = FindAccessibleName(name => name == Localizer.T("Ayarlar"));
                     if (!Click(target, settingsItem.Window, settingsItem.Point)) throw new Exception("Packaged settings entry could not be clicked.");
                     nint settingsWindow = 0;
                     var settingsClock = Stopwatch.StartNew();
@@ -293,7 +295,7 @@ internal static class SavedFolderHarness
                         Native.EnumWindows((candidate, _) =>
                         {
                             Native.GetWindowThreadProcessId(candidate, out uint pid);
-                            if (pid == product!.Id && Native.IsWindowVisible(candidate) && Native.Title(candidate) == Localizer.T("Klasör Geçiş — Ayarlar"))
+                            if (pid == product!.Id && Native.IsWindowVisible(candidate) && candidate != barWindow && Native.Title(candidate) == "Klasör Geçiş")
                             { settingsWindow = candidate; return false; }
                             return true;
                         }, 0);
@@ -312,7 +314,7 @@ internal static class SavedFolderHarness
                         settingsClock.Restart();
                         while (settingsClock.ElapsedMilliseconds < 4000)
                         {
-                            controlsReady = Native.Children(settingsWindow).Any(child => Native.IsWindowVisible(child) && Native.Title(child) == Localizer.T("Kısayolu değiştir"));
+                            controlsReady = Native.Children(settingsWindow).Any(child => Native.IsWindowVisible(child) && Native.Title(child) == Localizer.T("Değiştir"));
                             if (controlsReady) break;
                             await Task.Delay(30);
                         }
@@ -365,7 +367,7 @@ internal static class SavedFolderHarness
         Native.EnumWindows((window, _) =>
         {
             Native.GetWindowThreadProcessId(window, out uint pid);
-            if (pid != product!.Id || !Native.IsWindowVisible(window) || !Native.Class(window).Contains("WindowsForms")) return true;
+            if (pid != (product?.Id ?? Environment.ProcessId) || !Native.IsWindowVisible(window) || !Native.Class(window).Contains("WindowsForms")) return true;
             var accessible = Accessible(window);
             if (accessible is null) return true;
             try

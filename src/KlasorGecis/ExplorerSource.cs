@@ -20,6 +20,8 @@ internal interface IExplorerSource : IDisposable
     /// </summary>
     Task<FolderLocation?> GetFreshFolderAsync(IReadOnlyList<nint> windows, CancellationToken cancellationToken) =>
         Task.FromResult<FolderLocation?>(null);
+    /// <summary>Folders of the tabs behind the active one, as of the last complete read. For the menu only.</summary>
+    IReadOnlyList<FolderLocation> BackgroundTabs => [];
 }
 
 internal sealed class ExplorerSource : IExplorerSource
@@ -38,6 +40,9 @@ internal sealed class ExplorerSource : IExplorerSource
     // Set with a request that reads only these windows; its result is never a complete list.
     private IReadOnlyList<nint>? requestedWindows;
     private Task<IReadOnlyList<FolderLocation>>? observedRequest;
+    private volatile IReadOnlyList<FolderLocation> backgroundTabs = Empty;
+    // Worker thread only: the last complete scan's tabs by view window.
+    private Dictionary<nint, FolderLocation> knownTabs = [];
     private volatile bool disposed;
     private bool unavailable;
     private long scanCount, scanTicks;
@@ -45,6 +50,8 @@ internal sealed class ExplorerSource : IExplorerSource
     internal ExplorerStatistics Statistics => new(Interlocked.Read(ref scanCount),
         Interlocked.Read(ref scanTicks) * 1000d / Stopwatch.Frequency,
         Volatile.Read(ref maxActiveScans), worker.IsAlive ? 1 : 0);
+
+    public IReadOnlyList<FolderLocation> BackgroundTabs => backgroundTabs;
 
     public ExplorerSource() : this(null) { }
     internal ExplorerSource(Func<IReadOnlyList<nint>?, IReadOnlyList<FolderLocation>>? read)
@@ -341,6 +348,7 @@ internal sealed class ExplorerSource : IExplorerSource
             int count = OpenWindows(ref shell, ref windows);
             var candidates = new Dictionary<nint, Candidate>();
             var ambiguous = new HashSet<nint>();
+            var tabs = new Dictionary<nint, FolderLocation>();
             Exception? failedItem = null;
             for (int index = 0; index < count; index++)
             {
@@ -349,7 +357,7 @@ internal sealed class ExplorerSource : IExplorerSource
                 try
                 {
                     item = ((dynamic)windows!).Item(index);
-                    if (item is null || ReadCandidate(item) is not { } candidate)
+                    if (item is null || ReadCandidate(item, tabs) is not { } candidate)
                         continue;
                     nint hwnd = candidate.Location.WindowHandle;
                     if (candidates.TryGetValue(hwnd, out var earlier) && earlier != candidate)
@@ -377,6 +385,7 @@ internal sealed class ExplorerSource : IExplorerSource
                     result.Add(candidate.Location);
             }
             if (result.Count == 0) incomplete = failedItem;
+            knownTabs = tabs; backgroundTabs = tabs.Values.ToArray();
             return result.ToArray();
         }
         finally
@@ -401,7 +410,8 @@ internal sealed class ExplorerSource : IExplorerSource
             ? pointer : unchecked((nint)Convert.ToInt64(rawHandle, CultureInfo.InvariantCulture));
     }
 
-    private static Candidate? ReadCandidate(object item)
+    /// <summary>The active tab's folder. With a collection, a tab behind it is added there instead.</summary>
+    private Candidate? ReadCandidate(object item, Dictionary<nint, FolderLocation>? tabs = null)
     {
         nint hwnd = ReadWindowHandle(item);
         if (!TryGetExplorerWindow(hwnd, out uint pid) || !TryGetActiveMarker(hwnd, out var marker))
@@ -416,9 +426,14 @@ internal sealed class ExplorerSource : IExplorerSource
                 || provider.QueryService(TopLevelBrowser, ShellBrowserId, out browserObject) < 0
                 || browserObject is not IExplorerShellBrowser browser
                 || browser.QueryActiveShellView(out view) < 0 || view is null
-                || view.GetWindow(out nint viewWindow) < 0
-                || !MatchesView(hwnd, pid, viewWindow, marker)
-                || !TryReadViewPath(view, out string path))
+                || view.GetWindow(out nint viewWindow) < 0)
+                return null;
+            if (!MatchesView(hwnd, pid, viewWindow, marker))
+            {
+                if (tabs is not null && IsBackgroundView(hwnd, viewWindow, marker)) ReadBackgroundTab(view, viewWindow, hwnd, pid, tabs);
+                return null;
+            }
+            if (!TryReadViewPath(view, out string path))
                 return null;
 
             // Read the folder from this verified view, never an arbitrary tab's
@@ -433,11 +448,7 @@ internal sealed class ExplorerSource : IExplorerSource
                 || !MatchesView(hwnd, pid, viewWindow, currentMarker))
                 return null;
 
-            string trimmed = path.TrimEnd('\\');
-            string displayName = System.IO.Path.GetFileName(trimmed);
-            if (string.IsNullOrEmpty(displayName) || trimmed.EndsWith(':'))
-                displayName = path;
-            return new(new FolderLocation(hwnd, pid, path, displayName), viewWindow, marker);
+            return new(new FolderLocation(hwnd, pid, path, DisplayName(path)), viewWindow, marker);
         }
         finally
         {
@@ -447,6 +458,27 @@ internal sealed class ExplorerSource : IExplorerSource
             ReleaseOwned(view);
             ReleaseOwned(browserObject);
         }
+    }
+
+    private static string DisplayName(string path)
+    {
+        string trimmed = path.TrimEnd('\\');
+        string name = System.IO.Path.GetFileName(trimmed);
+        return string.IsNullOrEmpty(name) || trimmed.EndsWith(':') ? path : name;
+    }
+
+    private static bool IsBackgroundView(nint root, nint view, ActiveMarker marker) =>
+        marker.Tab != 0 && view != 0 && view != marker.Tab && SourceNative.IsChild(root, view) && !SourceNative.IsChild(marker.Tab, view);
+
+    // A menu suggestion only. Choosing it checks the folder itself again, so one read is
+    // enough here and a failing tab never makes the scan of the active tabs incomplete.
+    private void ReadBackgroundTab(IExplorerShellView view, nint viewWindow, nint hwnd, uint pid, Dictionary<nint, FolderLocation> tabs)
+    {
+        // Explorer builds a new view window for every folder. A tab that stayed behind with
+        // the same one shows the same folder, so repeated scans skip the slow path read.
+        if (knownTabs.TryGetValue(viewWindow, out var known) && known.WindowHandle == hwnd && known.ProcessId == pid) { tabs[viewWindow] = known; return; }
+        try { if (TryReadViewPath(view, out string path)) tabs[viewWindow] = new(hwnd, pid, path, DisplayName(path)); }
+        catch (Exception error) when (error is COMException or InvalidComObjectException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { }
     }
 
     private static bool TryReadViewPath(IExplorerShellView view, out string path)

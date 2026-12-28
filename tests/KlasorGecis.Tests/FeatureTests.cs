@@ -224,7 +224,7 @@ internal static class FeatureTests
         {
             using var source = new IncompleteSource(failures: 1);
             using var context = new FolderAppContext(path, source);
-            var sourceMenu = (ToolStripMenuItem)typeof(FolderAppContext).GetField("_sourceMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(context)!;
+            var sourceMenu = (ToolStripMenuItem)typeof(FolderAppContext).GetField("_problemMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(context)!;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             while (watch.ElapsedMilliseconds < 1500 && (source.Reads < 2 || watch.ElapsedMilliseconds < 400))
             {
@@ -238,7 +238,7 @@ internal static class FeatureTests
         {
             using var source = new IncompleteSource(failures: int.MaxValue);
             using var context = new FolderAppContext(path, source);
-            var sourceMenu = (ToolStripMenuItem)typeof(FolderAppContext).GetField("_sourceMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(context)!;
+            var sourceMenu = (ToolStripMenuItem)typeof(FolderAppContext).GetField("_problemMenu", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(context)!;
             var watch = System.Diagnostics.Stopwatch.StartNew();
             do
             {
@@ -256,7 +256,7 @@ internal static class FeatureTests
             // Controlled COM-reader failure; no real Explorer process is stalled or killed.
             typeof(ExplorerSource).GetField("unavailable", fields)!.SetValue(reader, true);
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            var sourceMenu = (ToolStripMenuItem)typeof(FolderAppContext).GetField("_sourceMenu", fields)!.GetValue(context)!;
+            var sourceMenu = (ToolStripMenuItem)typeof(FolderAppContext).GetField("_problemMenu", fields)!.GetValue(context)!;
             do
             {
                 Application.DoEvents();
@@ -280,6 +280,7 @@ internal static class FeatureTests
             // hooks, Shell readers, settings stores or shortcut registrations.
             typeof(FolderAppContext).GetField("_recency", Fields)!.SetValue(context, Recency);
             typeof(FolderAppContext).GetField("_autoPolicy", Fields)!.SetValue(context, new AutoSwitchPolicy());
+            typeof(FolderAppContext).GetField("_previous", Fields)!.SetValue(context, new PreviousFolder());
             typeof(FolderAppContext).GetField("_windowExists", Fields)!.SetValue(context, new Func<nint, bool>(ExistingWindows.Contains));
             typeof(FolderAppContext).GetField("_queued", Fields)!.SetValue(context, true);
             GC.SuppressFinalize(context);

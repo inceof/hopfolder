@@ -21,6 +21,8 @@ internal static class AppearanceHarness
         try
         {
             var info = new ProcessStartInfo(exe) { UseShellExecute = false };
+            // An existing profile: a first run would show its notification over the test.
+            File.WriteAllText(Path.Combine(Directory.CreateDirectory(Path.Combine(root, "profile")).FullName, "activity.log"), "");
             if (!args.Contains("--legacy")) { info.ArgumentList.Add("--profile-dir"); info.ArgumentList.Add(Path.Combine(root, "profile")); }
             product = Process.Start(info) ?? throw new Exception("Product did not start.");
             foreach (int count in new[] { 1, 10 })

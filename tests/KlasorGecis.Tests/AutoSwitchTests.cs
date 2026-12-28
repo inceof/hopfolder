@@ -52,6 +52,38 @@ internal static class AutoSwitchTests
             policy.Observe(E(explorerA), 10, true);
             return policy.Observe(new(dialog, ForegroundKind.Dialog), 20, true)?.Source == explorerA;
         });
+        // The timer can see a new foreground window before its event arrives, and an event can
+        // arrive before the foreground changes. Neither may use up the round trip.
+        check("a timer check just before the return event keeps the automatic switch", () => new[] { true, false }.All(eligible =>
+        {
+            var policy = new AutoSwitchPolicy(); policy.Check(dialog, true, 0, true);
+            policy.Observe(E(explorerA), 10, true); policy.Check(dialog, eligible, 20, true);
+            return policy.Observe(new(dialog, ForegroundKind.Dialog), 30, true) is { } intent &&
+                intent.Target == dialog && intent.Source == explorerA;
+        }));
+        check("a timer check while Explorer is still coming forward keeps later visits", () =>
+        {
+            var policy = new AutoSwitchPolicy(); policy.Check(dialog, true, 0, true);
+            policy.Observe(E(explorerA), 10, true); policy.Check(dialog, false, 11, true);
+            policy.Observe(E(explorerB), 20, true);
+            return policy.Observe(new(dialog, ForegroundKind.Dialog), 30, true)?.Source == explorerB;
+        });
+        check("timer checks neither revive an expired round trip nor block the next one", () =>
+        {
+            var policy = new AutoSwitchPolicy(); policy.Check(dialog, true, 0, true);
+            policy.Observe(E(explorerA), 10, true); policy.Check(dialog, true, 30011, true);
+            if (policy.Observe(new(dialog, ForegroundKind.Dialog), 30012, true) is not null) return false;
+            policy.Observe(E(explorerB), 30020, true);
+            return policy.Observe(new(dialog, ForegroundKind.Dialog), 30030, true)?.Source == explorerB;
+        });
+        check("a timer check in another dialog or with the mode off does not start a switch", () =>
+        {
+            var policy = new AutoSwitchPolicy(); policy.Check(dialog, true, 0, true);
+            policy.Observe(E(explorerA), 10, true); policy.Check(otherDialog, true, 20, true);
+            if (policy.Observe(new(otherDialog, ForegroundKind.Dialog), 30, true) is not null) return false;
+            policy.Check(dialog, true, 40, true); policy.Observe(E(explorerA), 50, true); policy.Check(dialog, true, 60, false);
+            return policy.Observe(new(dialog, ForegroundKind.Dialog), 70, true) is null;
+        });
         check("destroyed visited Explorer cannot be replayed under a reused handle", () =>
         {
             var policy = new AutoSwitchPolicy(); policy.Observe(D(dialog), 0, true); policy.Observe(E(explorerA), 10, true);

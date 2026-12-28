@@ -38,13 +38,6 @@ internal static class PerformanceHarness
                 _ = menu.Handle;
                 Measure("populate-first");
                 Measure("populate-reopen");
-                var tabs = menu.Items.OfType<ToolStripControlHost>().Select(h => h.Control).OfType<ToolStrip>().Single();
-                menu.ResetProfile();
-                long tabStarted = Stopwatch.GetTimestamp();
-                ((ToolStripButton)tabs.Items["OpenFoldersTab"]!).PerformClick();
-                ((ToolStripButton)tabs.Items["FavoriteFoldersTab"]!).PerformClick();
-                results.Add(new { Favorites = count, JsonBytes = data.Length, Repetition = repetition, Phase = "tab-roundtrip", Milliseconds = Stopwatch.GetElapsedTime(tabStarted).TotalMilliseconds, menu.LayoutCount, menu.LayoutMilliseconds });
-                SaveMenu();
 
                 void Measure(string phase)
                 {
@@ -120,6 +113,8 @@ internal static class PerformanceHarness
         {
             string profile = Directory.CreateDirectory(Path.Combine(root, repetition.ToString())).FullName;
             var start = new ProcessStartInfo(executable) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(executable)! };
+            // An existing profile: a first run would show its notification over the test.
+            File.WriteAllText(Path.Combine(profile, "activity.log"), "");
             start.ArgumentList.Add("--profile-dir"); start.ArgumentList.Add(profile);
             long started = Stopwatch.GetTimestamp();
             using var product = Process.Start(start) ?? throw new Exception("Could not start candidate");
@@ -231,7 +226,6 @@ internal static class PerformanceHarness
                 GdiObjects = GetGuiResources(process.Handle, 0), UserObjects = GetGuiResources(process.Handle, 1),
                 LocalizerSubscribers = (typeof(Localizer).GetField("Changed", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null) as Delegate)?.GetInvocationList().Length ?? 0,
                 SharedFonts = ((System.Collections.IDictionary)typeof(AppTheme).GetField("fonts", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!).Count,
-                SharedImages = ((System.Collections.IDictionary)typeof(UiIcons).GetField("images", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!).Count,
                 TooltipTables = tooltipTables });
             SaveLifecycle();
         }
@@ -247,9 +241,8 @@ internal static class PerformanceHarness
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void RotateSettings(SettingsWindow window, List<WeakReference> tracked)
     {
-        window.SelectPage("favorites");
         TrackLabels(window);
-        window.SelectPage("general"); Application.DoEvents();
+        typeof(SettingsWindow).GetMethod("Rebuild", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(window, null); Application.DoEvents();
         void TrackLabels(Control parent)
         {
             foreach (Control control in parent.Controls)
@@ -263,7 +256,7 @@ internal static class PerformanceHarness
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void OpenCloseSettings(FolderAppContext context, List<WeakReference> tracked)
     {
-        context.ShowSettings("favorites");
+        context.ShowSettings();
         var window = (SettingsWindow)typeof(FolderAppContext).GetField("_settingsWindow", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(context)!;
         tracked.Add(new WeakReference(window));
         Application.DoEvents(); window.Close(); Application.DoEvents();

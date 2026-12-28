@@ -66,8 +66,8 @@ internal static class LiveHarness
         using var owner = new Form { Text = "KlasorGecis native lifecycle fixture", Size = new Size(600, 300), StartPosition = FormStartPosition.CenterScreen };
         owner.Show(); FocusTestWindow(owner.Handle);
         using var bar = new FolderBar();
-        bar.SetOtherFoldersAvailable(true);
-        var bounds = new Rectangle(owner.Left, owner.Bottom, 500, 50);
+        bar.SetContent(new(RowChoices.Build([new(1, 1, @"D:\Kaynak", "Kaynak")], [], [], []), true, true, @"D:\Çınar"));
+        var bounds = new Rectangle(owner.Left, owner.Bottom, bar.Measure(owner.DeviceDpi, 500 * owner.DeviceDpi / 96).Width, 40 * owner.DeviceDpi / 96);
         bar.AttachTo(owner.Handle, bounds); Application.DoEvents();
         Record("initial saved-folder row has native menu button", Native.Children(bar.Handle).Any(h => Native.Title(h) == "▾" && Native.IsWindowVisible(h)), null);
         // Destroy the owned native surface without disposing its managed Form,
@@ -79,6 +79,7 @@ internal static class LiveHarness
         Record("row recreates native buttons after owner destroys its surface", Native.Children(bar.Handle).Any(h => Native.Title(h) == "▾" && Native.IsWindowVisible(h) && Native.IsWindowEnabled(h)), null);
         Record("row recreates its main native button too", Native.Children(bar.Handle).Any(h =>
             Native.Class(h).Contains("BUTTON", StringComparison.OrdinalIgnoreCase) && Native.Title(h) != "▾" && Native.IsWindowVisible(h)), null);
+        Record("row recreates its back button too", Native.Children(bar.Handle).Any(h => Native.Title(h) == "Geri dön" && Native.IsWindowVisible(h)), null);
         Record("recreated row never activates over its owner", Native.GetForegroundWindow() == owner.Handle, null);
         File.WriteAllText(output, JsonSerializer.Serialize(new { Utc = DateTimeOffset.UtcNow,
             ProductAssemblySha256 = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(typeof(ExplorerSource).Assembly.Location))),

@@ -55,13 +55,12 @@ internal static class NativeSettingsHarness
             }
             automatic.AccessibilityObject.DoDefaultAction(); Pump();
             Check("successful retry clears the error and turns automatic behavior off", !automatic.Checked && !new PreferencesStore(path).Current.AutoSwitchEnabled && !Find<Label>(window, "SettingsError").Visible);
-            window.SelectPage("shortcut"); Pump();
             var changed = ShortcutBinding.FromKeys(Keys.Control | Keys.Alt | Keys.Shift | Keys.F22)!;
             string? shortcutError = context.ApplyShortcut(changed); window.RefreshState(); Pump();
-            Check("shortcut page displays the real registered and persisted setting", shortcutError is null && Find<Label>(window, "CurrentShortcut").Text == "Ctrl+Alt+Shift+F22" && ShortcutSettings.Load(Path.Combine(root, "shortcut.json"), out _) == changed);
-            context.ShowSettings("favorites"); Pump();
-            Check("all settings sections reuse a single application window", Application.OpenForms.OfType<SettingsWindow>().Count() == 1 && ReferenceEquals(window, Application.OpenForms.OfType<SettingsWindow>().Single()));
-            window.WindowState = FormWindowState.Minimized; context.ShowSettings("favorites"); Pump();
+            Check("the page displays the real registered and persisted setting", shortcutError is null && Find<Label>(window, "CurrentShortcut").Text == "Ctrl+Alt+Shift+F22" && ShortcutSettings.Load(Path.Combine(root, "shortcut.json"), out _) == changed);
+            context.ShowSettings(); Pump();
+            Check("opening settings again reuses a single application window", Application.OpenForms.OfType<SettingsWindow>().Count() == 1 && ReferenceEquals(window, Application.OpenForms.OfType<SettingsWindow>().Single()));
+            window.WindowState = FormWindowState.Minimized; context.ShowSettings(); Pump();
             Check("opening settings restores the existing minimized window", window.WindowState != FormWindowState.Minimized);
             window.WindowState = FormWindowState.Normal; Pump();
             Check("adding current favorite is disabled without a live Explorer source", !Find<Button>(window, "AddCurrentFavorite").Enabled);
@@ -72,9 +71,11 @@ internal static class NativeSettingsHarness
             var longRow = Descendants(window).OfType<TableLayoutPanel>().Single(c => c.AccessibleName?.StartsWith("Uzun Türkçe", StringComparison.Ordinal) == true);
             Check("long favorite rows stay compact and retain their full accessible name", longRow.Height <= 130 * window.DeviceDpi / 96 && longRow.AccessibleName!.Length > 300);
             Picture(window, "feature-native-ui-favorites.png");
-            var remove = window.Controls.Find("RemoveFavorite", true).OfType<Button>().First(); remove.PerformClick(); Pump();
+            window.Controls.Find("FavoriteMenu", true).OfType<Button>().First().PerformClick(); Pump();
+            var commands = (ContextMenuStrip)typeof(SettingsWindow).GetField("commands", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            Check("the menu of a favorite opens beside its button", commands.Visible && commands.Items.Count == 4);
+            commands.Items["RemoveFavorite"]!.PerformClick(); commands.Close(); Pump();
             Check("favorite removal updates the real store and keeps other favorites", new PreferencesStore(path).Current.Favorites.Length == 1 && context.ReadSettings().Favorites.Length == 1);
-            window.SelectPage("privacy"); Pump();
             var history = Find<CheckBox>(window, "Setting_history");
             Check("history starts off and an empty history cannot be cleared", !history.Checked && !Find<Button>(window, "ClearHistory").Enabled);
             history.AccessibilityObject.DoDefaultAction(); Pump();
@@ -85,7 +86,7 @@ internal static class NativeSettingsHarness
             Check("disabling history retains old entries until explicitly cleared", !history.Checked && new PreferencesStore(path).Current.Recent.Length == 1 && Find<Button>(window, "ClearHistory").Enabled);
             Find<Button>(window, "ClearHistory").PerformClick(); Pump();
             Check("clear history removes persisted records and disables the empty action", new PreferencesStore(path).Current.Recent.Length == 0 && !Find<Button>(window, "ClearHistory").Enabled);
-            window.Close(); Pump(); context.ShowSettings("privacy"); Pump();
+            window.Close(); Pump(); context.ShowSettings(); Pump();
             var reopened = Application.OpenForms.OfType<SettingsWindow>().Single();
             Check("reopening settings reloads the current state without creating a duplicate", !ReferenceEquals(reopened, window) && !Find<CheckBox>(reopened, "Setting_history").Checked && context.ReadSettings().Favorites.Length == 1);
             reopened.Close(); Pump();

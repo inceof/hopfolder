@@ -13,14 +13,14 @@ internal static class ReliabilityTests
         {
             // A DPI-unaware dialog on a 150% monitor reports 96; the row itself is painted at 144.
             var placed = new List<Rectangle>();
-            CoreRules.AttachBar(new(100, 100, 1000, 700), new(0, 0, 2560, 1400), () => 144, placed.Add);
-            return placed.Count == 1 && placed[0].Size == new Size(750, 75);
+            CoreRules.AttachBar(new(100, 100, 1000, 700), new(0, 0, 2560, 1400), () => 144, (_, limit) => (limit, limit), placed.Add);
+            return placed.Count == 1 && placed[0].Size == new Size(750, 60);
         });
         check("folder bar is resized once after moving to a monitor with another scale", () =>
         {
             var placed = new List<Rectangle>();
-            CoreRules.AttachBar(new(2000, 100, 1000, 700), new(1920, 0, 2560, 1400), () => placed.Count == 0 ? 96 : 144, placed.Add);
-            return placed.Count == 2 && placed[0].Size == new Size(500, 50) && placed[1].Size == new Size(750, 75);
+            CoreRules.AttachBar(new(2000, 100, 1000, 700), new(1920, 0, 2560, 1400), () => placed.Count == 0 ? 96 : 144, (_, limit) => (limit, limit), placed.Add);
+            return placed.Count == 2 && placed[0].Size == new Size(500, 40) && placed[1].Size == new Size(750, 60);
         });
         check("a control appearing in the unrecognized foreground dialog updates the row at once", () => WithDialogEvent((context, dialog, child) =>
             Queues(context, 0x8002, child) && Queues(context, 0x8002, dialog)));
@@ -69,10 +69,10 @@ internal static class ReliabilityTests
                 !FolderAvailability.IsLocalDisk(@"\\sunucu\paylaşım") && !FolderAvailability.IsLocalDisk(free + @":\Yok");
         });
         check("each failed folder check names the matching cause", () =>
-            FolderAvailability.Describe(FolderAvailabilityStatus.NotDirectory).StartsWith("Klasör bulunamadı") &&
-            FolderAvailability.Describe(FolderAvailabilityStatus.AccessDenied).Contains("erişim izni yok") &&
-            FolderAvailability.Describe(FolderAvailabilityStatus.TimedOut).StartsWith("Klasör konumu yanıt vermiyor") &&
-            FolderAvailability.Describe(FolderAvailabilityStatus.Busy).StartsWith("Önceki konum hâlâ yanıt vermiyor"));
+            FolderAvailability.Describe(FolderAvailabilityStatus.NotDirectory, "Çınar") == "Çınar bulunamadı" &&
+            FolderAvailability.Describe(FolderAvailabilityStatus.AccessDenied, "Çınar") == "Çınar klasörünü açma izniniz yok" &&
+            FolderAvailability.Describe(FolderAvailabilityStatus.TimedOut, "Çınar") == "Çınar yanıt vermiyor" &&
+            FolderAvailability.Describe(FolderAvailabilityStatus.Busy, "Çınar").StartsWith("Önceki konum hâlâ yanıt vermiyor"));
         check("each failed folder check explains its own cause in every language", () =>
         {
             FolderAvailabilityStatus[] failures = [FolderAvailabilityStatus.NotDirectory, FolderAvailabilityStatus.AccessDenied,
@@ -81,7 +81,7 @@ internal static class ReliabilityTests
             try
             {
                 var all = new List<string>();
-                foreach (var language in Localizer.Languages) { Localizer.SetCurrent(language.Code); all.AddRange(failures.Select(FolderAvailability.Describe)); }
+                foreach (var language in Localizer.Languages) { Localizer.SetCurrent(language.Code); all.AddRange(failures.Select(status => FolderAvailability.Describe(status, "Çınar"))); }
                 return all.Distinct().Count() == failures.Length * Localizer.Languages.Length;
             }
             finally { Localizer.SetCurrent(previous); }
@@ -90,14 +90,14 @@ internal static class ReliabilityTests
 
     private static void Messages(Action<string, Func<bool>> check)
     {
-        check("a manual switch to the current folder reports it briefly and an automatic one stays silent", () =>
+        check("a manual switch to the current folder reports it and an automatic one stays silent", () =>
         {
             var already = new NavigationResult(true, "already-there", "Zaten bu klasördesiniz.", @"D:\Çınar");
-            return FolderAppContext.Outcome(already, automatic: false) == ("Zaten bu klasördesiniz.", true) &&
-                FolderAppContext.Outcome(already, automatic: true) == (null, false) &&
-                FolderAppContext.Outcome(new(true, "ok", "Tamam"), false) == (null, false) &&
-                FolderAppContext.Outcome(new(true, "ok", "Odak", Interaction: InteractionRestore.Skipped), false) == ("Odak", false) &&
-                FolderAppContext.Outcome(new(false, "x", "Hata"), true) == ("Hata", false);
+            return FolderAppContext.Outcome(already, automatic: false) == "Zaten bu klasördesiniz." &&
+                FolderAppContext.Outcome(already, automatic: true) is null &&
+                FolderAppContext.Outcome(new(true, "ok", "Tamam"), false) is null &&
+                FolderAppContext.Outcome(new(true, "ok", "Odak", Interaction: InteractionRestore.Skipped), false) == "Odak" &&
+                FolderAppContext.Outcome(new(false, "x", "Hata"), true) == "Hata";
         });
         check("a brief notice removes itself but never a newer message", () => InSta(() =>
         {
@@ -350,9 +350,9 @@ internal static class ReliabilityTests
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "RegisterClassW")] private static extern ushort RegisterClass(in WindowClass definition);
     private static readonly nint DefaultProcedure = NativeLibrary.GetExport(NativeLibrary.Load("user32.dll"), "DefWindowProcW");
 
-    internal static bool InSta(Func<bool> action)
+    internal static T InSta<T>(Func<T> action)
     {
-        bool result = false; Exception? error = null;
+        T result = default!; Exception? error = null;
         var thread = new Thread(() => { try { result = action(); } catch (Exception e) { error = e; } });
         thread.SetApartmentState(ApartmentState.STA); thread.Start(); thread.Join();
         if (error is not null) throw error;

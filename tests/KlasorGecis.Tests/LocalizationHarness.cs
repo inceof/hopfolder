@@ -54,32 +54,48 @@ internal static class LocalizationHarness
             Check("physical Down key selects English and persists it", physical && context.ReadSettings().Language == "en" && new PreferencesStore(settingsPath).Current.Language == "en");
             foreach (var option in Localizer.Languages)
             {
-                window.SelectPage("general"); Pump();
                 var combo = (ComboBox)window.Controls.Find("AppLanguage", true).Single();
                 combo.SelectedItem = option; Pump();
                 var state = context.ReadSettings();
                 Check(option.Code + " settings and language combo have visible native windows", Native.IsWindowVisible(window.Handle) && Native.IsWindowVisible(window.Controls.Find("AppLanguage", true).Single().Handle));
                 Check(option.Code + " language is saved and active immediately", state.Language == option.Code && Localizer.Current == option.Code && new PreferencesStore(settingsPath).Current.Language == option.Code);
-                Check(option.Code + " settings native title and selector are translated", window.Text == Localizer.T("Klasör Geçiş — Ayarlar") && window.Controls.Find("AppLanguage", true).OfType<ComboBox>().Single().SelectedItem is LanguageOption selected && selected.Code == option.Code);
+                Check(option.Code + " settings native title and selector are translated", Descendants(window).OfType<Label>().Any(l => l.Text == Localizer.T("Uygulama dili")) && window.Controls.Find("AppLanguage", true).OfType<ComboBox>().Single().SelectedItem is LanguageOption selected && selected.Code == option.Code);
                 Check(option.Code + " direction is correct", window.RightToLeftLayout == (option.Code == "ar") && window.RightToLeft == (option.Code == "ar" ? RightToLeft.Yes : RightToLeft.No));
                 Check(option.Code + " language selection retains preferences and user names", state.Favorites.Single().DisplayName == "Genel" && state.Favorites.Single().Path == path && !state.History && !state.Automatic);
                 Check(option.Code + " language field stays inside the scrollable content", window.Controls.Find("AppLanguage", true).Single() is { } visibleCombo && visibleCombo.Visible && window.ClientRectangle.Contains(window.RectangleToClient(visibleCombo.RectangleToScreen(visibleCombo.ClientRectangle))));
                 Capture(window, Path.Combine(root, option.Code + "-general.png"));
-                window.SelectPage("favorites"); Pump();
                 Check(option.Code + " favorite data is not translated", Descendants(window).OfType<Label>().Any(c => c.Text == "Genel") && Descendants(window).OfType<Label>().Any(c => c.Text == path));
-                Capture(window, Path.Combine(root, option.Code + "-favorites.png"));
                 using var menu = new FolderPickerMenu();
                 FolderMenu.Populate(menu, [], new PreferencesStore(settingsPath), null, null, _ => { }, _ => { }, 700);
                 menu.Show(window, new Point(25, 70)); Pump();
-                var tabs = menu.Items.OfType<ToolStripControlHost>().Select(h => h.Control).OfType<ToolStrip>().Single();
-                Check(option.Code + " real popup tabs are translated", tabs.Items["FavoriteFoldersTab"]?.Text == Localizer.T("Favoriler") && menu.Items.Cast<ToolStripItem>().Any(i => i.Tag is FolderRequest request && request.Path == path));
+                Check(option.Code + " real popup lists the favorite", menu.Items.Cast<ToolStripItem>().Any(i => i.Tag is FolderRequest request && request.Path == path));
                 Capture(menu, Path.Combine(root, option.Code + "-menu.png")); menu.Close();
+                using var tabMenu = new FolderPickerMenu();
+                FolderMenu.Populate(tabMenu, [new(1, 1, @"D:\Numune_Tasarım", "Numune_Tasarım"), new(2, 1, @"D:\Projeler\Müşteri\2026\Çok uzun bir klasör adı ile başlayan teslim klasörü", "Çok uzun bir klasör adı ile başlayan teslim klasörü")],
+                    new PreferencesStore(settingsPath), null, new(1, 1, @"D:\Numune_Tasarım", "Numune_Tasarım"), _ => { }, _ => { }, 700, () => { },
+                    [new(1, 1, @"D:\Arşiv\Çınar", "Çınar"), new(2, 1, @"E:\", @"E:\"), .. Enumerable.Range(1, 7).Select(i => new FolderLocation(2, 1, @"D:\Sekme\" + i, "Sekme " + i))]);
+                tabMenu.Show(window, new Point(25, 70)); Pump();
+                Capture(tabMenu, Path.Combine(root, option.Code + "-tabs.png")); tabMenu.Close();
+                using (var row = new FolderBar { TopMost = true })
+                {
+                    row.SetContent(new(RowChoices.Build([new(1, 1, @"D:\Projeler\Teslim", "Teslim")], [], [], []), true, true, @"D:\Çınar"));
+                    foreach (int limit in new[] { 420, 500 })
+                    {
+                        int rowWidth = row.Measure(window.DeviceDpi, limit * window.DeviceDpi / 96).Width;
+                        row.AttachTo(window.Handle, new Rectangle(window.Left + 20, window.Top + 120, rowWidth, (int)Math.Round(40 * window.DeviceDpi / 96d))); Pump();
+                        var back = row.Controls.Find("PreviousFolderButton", true).Single();
+                        Check(option.Code + " back button shows its whole text at limit " + limit, back.Visible && back.Width >= TextRenderer.MeasureText(back.Text, back.Font).Width);
+                        Capture(row, Path.Combine(root, option.Code + "-row-" + limit + ".png"));
+                    }
+                }
+                using var rename = new RenameFavoriteDialog(state.Favorites.Single(), _ => null);
+                rename.TopMost = true; rename.Show(window); Pump();
+                Capture(rename, Path.Combine(root, option.Code + "-rename.png")); rename.Close();
                 using var shortcut = new ShortcutDialog(ShortcutBinding.Default, _ => null);
                 shortcut.Show(window); Pump();
                 Check(option.Code + " shortcut dialog and key text are correct", shortcut.Text == Localizer.T("Kısayol ayarı") && shortcut.Controls.Find("ShortcutEntry", true).Single().Text == "Ctrl+G");
                 Capture(shortcut, Path.Combine(root, option.Code + "-shortcut.png")); shortcut.Close();
             }
-            window.SelectPage("general"); Pump();
             var before = File.ReadAllText(settingsPath);
             using (var locked = new FileStream(settingsPath, FileMode.Open, FileAccess.Read, FileShare.Read))
             {
@@ -91,7 +107,7 @@ internal static class LocalizationHarness
             }
             window.Close();
             context.ShowSettings(); Pump();
-            Check("reopened settings retains saved Arabic", ((SettingsWindow)field.GetValue(context)!).Text == Localizer.T("Klasör Geçiş — Ayarlar") && context.ReadSettings().Language == "ar");
+            Check("reopened settings retains saved Arabic", Descendants((SettingsWindow)field.GetValue(context)!).OfType<Label>().Any(l => l.Text == Localizer.T("Uygulama dili")) && context.ReadSettings().Language == "ar");
         }
         catch (Exception e) { results.Add(new { Name = "localization harness exception", Pass = false, Error = e.ToString() }); failures++; }
         finally { Localizer.SetCurrent("tr"); }

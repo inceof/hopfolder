@@ -19,24 +19,32 @@ internal sealed class FolderBar : Form
     private const uint SwpNoOwnerZOrder = 0x0200;
     private const uint SwpShowWindow = 0x0040;
 
-    private readonly FolderButton _button;
-    private readonly FolderButton _others;
+    private readonly FolderButton[] _slots = new FolderButton[3];
+    private readonly FolderButton _others, _back, _message;
+    private readonly RowFonts _fonts = new();
     private readonly ToolTip _toolTip;
-    private readonly System.Windows.Forms.Timer _notice = new() { Interval = 3000 };
-    private FolderLocation? _folder;
+    private readonly System.Windows.Forms.Timer _notice = new() { Interval = 4000 };
+    private readonly System.Windows.Forms.Timer _spin = new() { Interval = 80 };
+    private RowContent _content = new([], false, false, null);
+    private string[] _labels = [];
     private nint _dialog;
-    private bool _shortcutAvailable;
     private string? _status;
-    private bool _isError;
-    private bool _informational;
-    private bool _hasMenuItems;
-    private bool IsBusy => _status is not null && !_isError && !_informational;
+    private bool _isError, _informational, _canRetry;
+    private FolderButton? _working;
+    private long _previousShownAt;
     private string _shortcutText = "Ctrl+G";
+    private int _revision;
+    private Arrangement? _arrangement;
+    private bool _outlined;
+    private bool IsBusy => _status is not null && !_isError && !_informational;
 
-    public event EventHandler? NavigateRequested;
-    public event EventHandler? OtherFoldersRequested;
+    /// <summary>The folder chosen in the row; null for the front Explorer folder, which is read again.</summary>
+    internal event Action<FolderRequest?>? NavigateRequested;
+    internal event Action? OtherFoldersRequested, BackRequested, RetryRequested;
+    /// <summary>The row needs another size because its message changed.</summary>
+    internal event Action? SizeChangeNeeded;
 
-    public FolderBar()
+    internal FolderBar()
     {
         Name = "KlasorGecisFolderBar";
         Text = "Klasör Geçiş";
@@ -47,30 +55,28 @@ internal sealed class FolderBar : Form
         ShowIcon = false;
         StartPosition = FormStartPosition.Manual;
         AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new Size(500, 50);
+        ClientSize = new Size(500, 40);
         DoubleBuffered = true;
-        BackColor = AppTheme.Surface;
 
-        _button = new FolderButton
+        string[] names = ["NavigateFolderButton", "SecondFolderButton", "ThirdFolderButton"];
+        for (int i = 0; i < 3; i++)
         {
-            Name = "NavigateFolderButton",
-            Dock = DockStyle.Fill,
-            TabStop = false,
-            CausesValidation = false,
-            AccessibleRole = AccessibleRole.PushButton,
-            AccessibleDefaultActionDescription = Localizer.T("Klasöre git")
-        };
-        _button.Click += OnNavigateClick;
-        Controls.Add(_button);
-        _others = new FolderButton
+            int index = i;
+            _slots[i] = new FolderButton(_fonts, ButtonKind.Folder) { Name = names[i] };
+            _slots[i].Click += (_, _) => Choose(index);
+        }
+        _others = new FolderButton(_fonts, ButtonKind.Menu) { Name = "OtherFoldersButton", Text = "▾" };
+        _others.Click += (_, _) => OtherFoldersRequested?.Invoke();
+        _message = new FolderButton(_fonts, ButtonKind.Message) { Name = "RowMessage" };
+        _message.Click += (_, _) => { if (_canRetry) RetryRequested?.Invoke(); };
+        _back = new FolderButton(_fonts, ButtonKind.Back) { Name = "PreviousFolderButton" };
+        _back.Click += (_, _) =>
         {
-            Name = "OtherFoldersButton", Dock = DockStyle.Right, Width = 42,
-            TabStop = false, CausesValidation = false, AccessibleRole = AccessibleRole.PushButton,
-            AccessibleName = Localizer.T("Açık, favori ve son klasörler"), AccessibleDefaultActionDescription = Localizer.T("Klasörleri göster"),
-            MenuOnly = true, Text = "▾", Visible = false
+            // The button can appear under the second click of a double click on the row.
+            if (_content.Previous is not null && Environment.TickCount64 - _previousShownAt > SystemInformation.DoubleClickTime)
+                BackRequested?.Invoke();
         };
-        _others.Click += (_, _) => OtherFoldersRequested?.Invoke(this, EventArgs.Empty);
-        Controls.Add(_others);
+        Controls.AddRange([.. _slots, _others, _message, _back]);
 
         _toolTip = new ToolTip
         {
@@ -80,6 +86,8 @@ internal sealed class FolderBar : Form
             AutoPopDelay = 15000
         };
         _notice.Tick += (_, _) => SetStatus(null, false);
+        _spin.Tick += (_, _) => { if (_working is { } button) { button.Turn += 30; button.Invalidate(); } };
+        AppTheme.Changed += OnThemeChanged;
         UpdateContent();
     }
 
@@ -95,67 +103,190 @@ internal sealed class FolderBar : Form
         }
     }
 
-    public void SetFolder(FolderLocation? folder, bool shortcutAvailable)
+    /// <summary>Shows the folders, the menu arrow and the way back in one step.</summary>
+    internal void SetContent(RowContent content)
     {
-        if (Equals(_folder, folder) && _shortcutAvailable == shortcutAvailable)
-            return;
-
-        _folder = folder;
-        _shortcutAvailable = shortcutAvailable;
+        if (HoldsPointer(content)) content = content with { Choices = _content.Choices };
+        if (_content.SameAs(content)) return;
+        if (_content.Previous is null && content.Previous is not null) _previousShownAt = Environment.TickCount64;
+        _content = content;
         UpdateContent();
     }
 
-    public void SetShortcut(string text)
+    // A folder must not change under the pointer just before a click. The caller repeats its
+    // content regularly, so the new folders appear as soon as the pointer has left the row.
+    private bool HoldsPointer(RowContent next) => Visible && KeepsPlaces(_content.Choices, next.Choices) && Bounds.Contains(Cursor.Position);
+    /// <summary>Only a change of the front Explorer folder may replace the folders at once.</summary>
+    internal static bool KeepsPlaces(IReadOnlyList<FolderChoice> now, IReadOnlyList<FolderChoice> next) => now.Count > 0 && next.Count > 0 &&
+        (now[0] == next[0] || (now[0].Request.Origin != FolderOrigin.OpenExplorer && next[0].Request.Origin != FolderOrigin.OpenExplorer));
+
+    internal void SetShortcut(string text)
     {
         if (_shortcutText == text) return;
         _shortcutText = text;
         UpdateContent();
     }
 
-    public void SetOtherFoldersAvailable(bool available)
-    {
-        bool changed = _hasMenuItems != available;
-        _others.Visible = available;
-        _hasMenuItems = available;
-        _others.Enabled = available && !IsBusy;
-        _others.Width = Math.Max(34, (int)Math.Round(42 * DeviceDpi / 96d));
-        if (changed) UpdateContent();
-    }
+    /// <summary>Folders that have a button now; the menu does not repeat them.</summary>
+    internal IReadOnlyList<FolderChoice> VisibleChoices => _arrangement is not { } arrangement ? []
+        : _content.Choices.Where((_, i) => arrangement.Parts.Any(part => part.Button == _slots[i])).ToArray();
 
-    internal Point MenuPosition => PointToScreen(new Point(0, -4));
+    internal void MarkMenu(bool open) { _others.Open = open; _others.Invalidate(); }
+    internal bool PointerOverMenuButton => Visible && _others.RectangleToScreen(_others.ClientRectangle).Contains(Cursor.Position);
+
+    /// <summary>Marks the button that was used and disables the row until the switch ends.</summary>
+    internal void BeginProgress(string message, FolderRequest? request)
+    {
+        int index = request is null ? 0 : _content.Choices.ToList().FindIndex(c => string.Equals(c.Path, request.Path, StringComparison.OrdinalIgnoreCase));
+        var button = request?.Origin == FolderOrigin.Previous ? _back
+            : index >= 0 ? _slots[index] : _others;
+        SetStatus(message, false);
+        // A folder without a button was chosen in the menu, so the menu arrow shows the progress.
+        if (_arrangement?.Parts.Any(part => part.Button == button) != true) button = _others;
+        _working = button; button.Working = true; button.Invalidate();
+        if (SystemInformation.UIEffectsEnabled) _spin.Start();
+    }
 
     /// <summary>
     /// A nonempty, nonerror message denotes work in progress and disables the row.
-    /// An error remains clickable for a retry. Pass null to restore the normal row.
+    /// An error stays until the folder or the dialog changes. Pass null to restore the normal row.
+    /// Without room the folder name inside the message is shortened, not the words after it.
     /// </summary>
-    public void SetStatus(string? message, bool isError, bool informational = false)
+    internal void SetStatus(string? message, bool isError, bool informational = false, bool canRetry = false, string? folder = null)
     {
         _notice.Stop();
+        if (_working is not null) { _spin.Stop(); _working.Working = false; _working.Turn = 0; _working = null; }
         message = string.IsNullOrWhiteSpace(message) ? null : message.Trim();
-        if (_status == message && _isError == isError && _informational == informational)
+        if (_status == message && _isError == isError && _informational == informational && _canRetry == canRetry)
             return;
 
-        _status = message;
+        _status = message; _message.Subject = folder ?? "";
         _isError = isError;
         _informational = informational;
+        _canRetry = canRetry && isError && message is not null;
         UpdateContent();
+        if (Visible) SizeChangeNeeded?.Invoke();
     }
 
     /// <summary>Shows brief information that clears itself unless another message replaces it.</summary>
-    internal void ShowNotice(string message)
+    internal void ShowNotice(string message, bool isError = false)
     {
-        SetStatus(message, false, informational: true);
+        SetStatus(message, isError, informational: !isError);
         _notice.Start();
     }
 
     internal void EndProgress() { if (IsBusy) SetStatus(null, false); }
-    internal void RefreshLanguage()
+    internal void RefreshLanguage() { _fonts.Reset(); UpdateContent(); }
+
+    private void OnThemeChanged()
     {
-        _button.RefreshLanguage(); _others.RefreshLanguage();
-        _button.AccessibleDefaultActionDescription = Localizer.T("Klasöre git");
-        _others.AccessibleName = Localizer.T("Açık, favori ve son klasörler");
-        _others.AccessibleDefaultActionDescription = Localizer.T("Klasörleri göster");
-        UpdateContent();
+        _outlined = IsHandleCreated && !AppTheme.Round(Handle);
+        BackColor = AppTheme.Surface;
+        Invalidate(true);
+    }
+
+    private void Choose(int index)
+    {
+        if (!Visible || !_slots[index].Enabled || index >= _content.Choices.Count) return;
+        var request = _content.Choices[index].Request;
+        NavigateRequested?.Invoke(index == 0 && request.Origin == FolderOrigin.OpenExplorer ? null : request);
+    }
+
+    /// <summary>
+    /// The width without and with the way back. The room for its icon is always kept free,
+    /// so nothing else moves when it appears.
+    /// </summary>
+    internal (int Anchor, int Width) Measure(int dpi, int limit)
+    {
+        var arrangement = Arrange(dpi, limit);
+        return (arrangement.Anchor, arrangement.Width);
+    }
+
+    private Arrangement Arrange(int dpi, int limit)
+    {
+        if (_arrangement is { } known && known.Dpi == dpi && known.Limit == limit && known.Revision == _revision) return known;
+        int Scale(int value) => Math.Max(1, (int)Math.Round(value * dpi / 96d));
+        int TextWidth(string text, RowFont font) => TextRenderer.MeasureText(text, _fonts.Get(font, dpi), Size.Empty, FolderButton.Measuring).Width + Scale(1);
+        int gap = Scale(2) * 2 + Scale(1), ends = Scale(4) * 2;
+        int menu = _content.HasMenu ? Scale(30) + gap : 0, backIcon = Scale(40);
+        int backText = Scale(12 + 16 + 7 + 11) + TextWidth(Localizer.T("Geri dön"), RowFont.Body);
+        bool back = _content.Previous is not null, message = _status is not null && !IsBusy;
+        var parts = new List<(FolderButton Button, int Width)>();
+
+        int count = _content.Choices.Count;
+        int Frame(int i) => IsFront(i) ? Scale(32 + 10 + 8) : Scale(11 + 15 + 8 + 11);
+        int[] wanted = [.. _content.Choices.Select((_, i) => Math.Min(TextWidth(_labels[i], IsFront(i) ? RowFont.Strong : RowFont.Body), Scale(235)))];
+        int[] texts = [];
+        for (; count > 0; count--)
+        {
+            int budget = limit - ends - menu - backIcon - gap - Enumerable.Range(0, count).Sum(Frame) - gap * (count - 1);
+            var some = wanted[..count];
+            if (count > 1 && some.Select((width, i) => Math.Min(width, Scale(i == 0 ? 72 : 54))).Sum() > budget) continue;
+            texts = Share(some, Math.Max(budget, Scale(20)));
+            break;
+        }
+        int anchor = count == 0 ? ends + (back ? backText : 0) + menu
+            : ends + Enumerable.Range(0, count).Sum(i => Frame(i) + texts[i]) + gap * (count - 1) + menu;
+
+        if (message)
+        {
+            string retry = Localizer.T("Yeniden dene");
+            int frame = Scale(12 + 12) + (_isError ? Scale(16 + 8) : 0) + (_canRetry ? Scale(10) + TextWidth(retry, RowFont.Message) : 0);
+            int needed = TextWidth(_status!, RowFont.Message), least = Math.Min(needed, Scale(90)), symbol = count > 0 && IsFront(0) ? Scale(32) : Scale(11 + 15 + 11);
+            bool front = count > 0;
+            int Budget() => limit - ends - menu - frame - (back ? backIcon + gap : 0) - (front ? symbol + gap : 0);
+            // In a narrow dialog the message is more useful than the other buttons.
+            if (Budget() < least) back = false;
+            if (Budget() < least) front = false;
+            if (Budget() < least) menu = 0;
+            int budget = Budget(), label = front ? Frame(0) - symbol : 0;
+            int name = front ? Math.Min(wanted[0], Math.Max(limit < Scale(360) ? 0 : Scale(60), budget - label - needed)) : 0;
+            if (budget - label - name < least) name = Math.Max(0, budget - label - least);
+            if (front && name < Math.Min(wanted[0], Scale(30))) name = label = 0;
+            if (front) parts.Add((_slots[0], symbol + label + name));
+            if (menu > 0) parts.Add((_others, Scale(30)));
+            parts.Add((_message, frame + Math.Max(Scale(20), Math.Min(needed, budget - label - name))));
+            if (back) parts.Add((_back, backIcon));
+        }
+        else
+        {
+            for (int i = 0; i < count; i++) parts.Add((_slots[i], Frame(i) + texts[i]));
+            if (menu > 0) parts.Add((_others, Scale(30)));
+            if (back) parts.Add((_back, count == 0 || anchor + gap + backText <= limit ? backText : backIcon));
+        }
+
+        int width = ends + parts.Sum(part => part.Width) + gap * Math.Max(0, parts.Count - 1);
+        var placed = new List<(FolderButton Button, int Left, int Width)>();
+        int left = ends / 2;
+        foreach (var (button, size) in parts) { placed.Add((button, Localizer.IsRtl ? width - left - size : left, size)); left += size + gap; }
+        return _arrangement = new(dpi, limit, _revision, count == 0 ? width : anchor, width, placed);
+    }
+
+    // Long names give way first; short ones keep their full text.
+    private static int[] Share(int[] wanted, int budget)
+    {
+        if (wanted.Sum() <= budget) return wanted;
+        int left = budget, open = wanted.Length, cap = 0;
+        foreach (int width in wanted.Order()) { cap = left / open; if (width > cap) break; left -= width; open--; }
+        return [.. wanted.Select(width => Math.Min(width, cap))];
+    }
+
+    private bool IsFront(int index) => index == 0 && _content.Choices[0].Request.Origin == FolderOrigin.OpenExplorer;
+
+    private void ApplyArrangement()
+    {
+        if (_arrangement is not { } arrangement) return;
+        int Scale(int value) => Math.Max(1, (int)Math.Round(value * arrangement.Dpi / 96d));
+        SuspendLayout();
+        foreach (FolderButton button in Controls)
+        {
+            var part = arrangement.Parts.FirstOrDefault(p => p.Button == button);
+            button.Dpi = arrangement.Dpi;
+            if (part.Button is not null) button.Bounds = new Rectangle(part.Left, Scale(4), part.Width, Scale(32));
+            button.Visible = part.Button is not null;
+        }
+        ResumeLayout(false);
+        Invalidate();
     }
 
     /// <summary>Uses caller-supplied physical screen bounds; never activates either window.</summary>
@@ -172,10 +303,10 @@ internal sealed class FolderBar : Form
 
         _dialog = dialog;
         nint handle = Handle;
+        ApplyArrangement();
         // A foreign owner can destroy this HWND without disposing the managed
         // Form or clearing Visible. Recreating only Handle leaves an empty row.
-        _ = _button.Handle;
-        if (_others.Visible) _ = _others.Handle;
+        foreach (FolderButton button in Controls) if (button.Visible) _ = button.Handle;
         if (!TrySetOwner(handle, dialog))
         {
             Hide();
@@ -205,6 +336,23 @@ internal sealed class FolderBar : Form
         base.OnHandleCreated(e);
         if (_dialog != 0 && IsWindow(_dialog))
             TrySetOwner(Handle, _dialog);
+        OnThemeChanged();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        if (_arrangement is not { } arrangement) return;
+        int line = Math.Max(1, (int)Math.Round(arrangement.Dpi / 96d)), height = (int)Math.Round(22 * arrangement.Dpi / 96d);
+        using var brush = new SolidBrush(AppTheme.Border);
+        foreach (var (one, other) in arrangement.Parts.Zip(arrangement.Parts.Skip(1)))
+        {
+            var (left, right) = one.Left < other.Left ? (one, other) : (other, one);
+            e.Graphics.FillRectangle(brush, (left.Left + left.Width + right.Left - line) / 2, (Height - height) / 2, line, height);
+        }
+        if (!_outlined && !SystemInformation.HighContrast) return;
+        using var pen = new Pen(AppTheme.Edge);
+        e.Graphics.DrawRectangle(pen, 0, 0, Width - 1, Height - 1);
     }
 
     protected override void OnDpiChanged(DpiChangedEventArgs e)
@@ -218,7 +366,7 @@ internal sealed class FolderBar : Form
     protected override void OnSystemColorsChanged(EventArgs e)
     {
         base.OnSystemColorsChanged(e);
-        Invalidate(true);
+        OnThemeChanged();
     }
 
     protected override void WndProc(ref Message m)
@@ -232,56 +380,59 @@ internal sealed class FolderBar : Form
         base.WndProc(ref m);
     }
 
-    private void OnNavigateClick(object? sender, EventArgs e)
-    {
-        if (Visible && _folder is not null && _button.Enabled)
-            NavigateRequested?.Invoke(this, EventArgs.Empty);
-    }
-
     private void UpdateContent()
     {
+        _revision++;
         bool busy = IsBusy;
-        string title = _folder?.DisplayName ?? (_hasMenuItems ? Localizer.T("Kayıtlı klasörler") : Localizer.T("Klasör bulunamadı"));
-        if (string.IsNullOrWhiteSpace(title))
-            title = _folder?.Path ?? Localizer.T("Klasör bulunamadı");
-
-        string subtitle = _status ?? (_folder is null
-            ? _hasMenuItems ? Localizer.T("Menüden bir favori veya son klasör seçin") : Localizer.T("Dosya Gezgini’nde bir klasör açın")
-            : _shortcutAvailable
-                ? _folder.Path
-                : _shortcutText + Localizer.T(" kullanılamıyor · Geçmek için tıklayın"));
-
-        _button.SetContent(title, subtitle, _isError && _status is not null,
-            _shortcutAvailable, _folder is not null && !busy,
-            _folder is not null && _status is null && _shortcutAvailable);
-        _button.ShortcutText = _shortcutText;
-        _button.HintOverride = _folder is null && _hasMenuItems ? Localizer.T("Menü") : null;
-        _others.Enabled = _hasMenuItems && !busy;
-        _button.AccessibleName = _folder is null
-            ? title
-            : Localizer.F("{0} klasörüne git: {1}", title, _folder.Path);
-        _button.AccessibleDescription = _status ?? (_folder is null
-            ? subtitle
-            : Localizer.T("Açık dosya penceresinde bu klasöre geçin.") + " " + (_shortcutAvailable
-                ? Localizer.F("Kısayol: {0}.", _shortcutText) : Localizer.F("{0} kullanılamıyor; satıra tıklayın.", _shortcutText)));
-
-        string tip = _folder is null ? subtitle : $"{_folder.Path}\n\n{_button.AccessibleDescription}";
-        _toolTip.SetToolTip(_button, tip);
-        // A disabled child does not receive hover messages; the form supplies its tooltip.
-        _toolTip.SetToolTip(this, tip);
+        _labels = FolderChoice.Labels(_content.Choices);
+        for (int i = 0; i < _slots.Length; i++)
+        {
+            var button = _slots[i];
+            bool used = i < _content.Choices.Count;
+            button.Enabled = used && !busy;
+            if (!used) { button.Text = ""; continue; }
+            var choice = _content.Choices[i];
+            button.Front = IsFront(i); button.Icon = choice.Icon; button.Text = _labels[i];
+            button.Subject = _labels[i] == choice.Name ? "" : choice.Name;
+            button.AccessibleName = Localizer.F("{0} klasörüne git: {1}", _labels[i], choice.Path);
+            button.AccessibleDefaultActionDescription = Localizer.T("Klasöre git");
+            string shortcut = !button.Front ? "" : _content.ShortcutAvailable
+                ? Localizer.F("Kısayol: {0}.", _shortcutText) : Localizer.F("{0} kullanılamıyor; bu düğmeye tıklayın.", _shortcutText);
+            button.AccessibleDescription = (Localizer.T("Açık dosya penceresinde bu klasöre geçin.") + " " + shortcut).TrimEnd();
+            _toolTip.SetToolTip(button, shortcut.Length == 0 ? choice.Path : choice.Path + "\n" + shortcut);
+        }
+        _others.Enabled = _content.HasMenu && !busy;
+        _others.AccessibleName = Localizer.T("Açık, favori ve son klasörler");
+        _others.AccessibleDefaultActionDescription = Localizer.T("Klasörleri göster");
         _toolTip.SetToolTip(_others, Localizer.T("Açık klasörler, favoriler ve son klasörler"));
+        _back.Text = Localizer.T("Geri dön");
+        _back.Enabled = _content.Previous is not null && !busy;
+        _back.AccessibleName = _back.AccessibleDefaultActionDescription = _content.Previous is null ? _back.Text : Localizer.F("Önceki klasöre dön: {0}", _content.Previous);
+        _toolTip.SetToolTip(_back, _back.AccessibleName);
+        _message.Text = busy ? "" : _status ?? "";
+        _message.IsError = _isError; _message.Action = _canRetry ? Localizer.T("Yeniden dene") : null;
+        _message.Enabled = _canRetry;
+        _message.AccessibleName = _message.Action is null ? _message.Text : _message.Text + " " + _message.Action;
+        _toolTip.SetToolTip(_message, _message.Text);
+        // A disabled button gets no pointer messages; the row itself then shows the whole text.
+        _toolTip.SetToolTip(this, _message.Enabled ? "" : _message.Text);
+        // The next placement supplies the final size; until then the row keeps its last limits.
+        if (_arrangement is { } last) { Arrange(last.Dpi, last.Limit); ApplyArrangement(); }
+        else { Arrange((int)Native.GetDpiForWindow(Handle), (int)(500 * Native.GetDpiForWindow(Handle) / 96)); ApplyArrangement(); }
+        foreach (Control button in Controls) button.Invalidate();
     }
 
     protected override void Dispose(bool disposing)
     {
         if (disposing)
         {
+            AppTheme.Changed -= OnThemeChanged;
             _toolTip.Dispose();
-            _notice.Dispose();
-            _button.Click -= OnNavigateClick;
+            _notice.Dispose(); _spin.Dispose();
         }
 
         base.Dispose(disposing);
+        if (disposing) _fonts.Dispose();
     }
 
     private static bool TrySetOwner(nint window, nint owner)
@@ -308,50 +459,66 @@ internal sealed class FolderBar : Form
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool IsWindow(nint window);
 
+    private sealed record Arrangement(int Dpi, int Limit, int Revision, int Anchor, int Width,
+        IReadOnlyList<(FolderButton Button, int Left, int Width)> Parts);
+    private enum ButtonKind { Folder, Menu, Message, Back }
+    private enum RowFont { Body, Strong, Message, Small }
+
+    /// <summary>Pixel fonts for one screen scale, shared by the buttons and the measurement.</summary>
+    private sealed class RowFonts : IDisposable
+    {
+        private readonly Dictionary<RowFont, Font> fonts = [];
+        private int dpi;
+        internal Font Get(RowFont font, int scale)
+        {
+            if (dpi != scale) Reset();
+            dpi = scale;
+            if (fonts.TryGetValue(font, out var existing)) return existing;
+            float size = font switch { RowFont.Message => 13f, RowFont.Small => 12f, _ => 14f } * scale / 96f;
+            return fonts[font] = font == RowFont.Strong ? AppTheme.StrongFont(size, GraphicsUnit.Pixel) : new Font(Localizer.FontFamily, size, FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+        internal void Reset() { foreach (var font in fonts.Values) font.Dispose(); fonts.Clear(); }
+        public void Dispose() => Reset();
+    }
+
+    /// <summary>Shortens the name in front of the folder above, down to a few letters.</summary>
+    internal static string FitTwin(string label, string name, Func<string, bool> fits)
+    {
+        if (!label.StartsWith(name, StringComparison.Ordinal)) return label;
+        string above = label[name.Length..];
+        while (name.Length > 4 && !fits(name + above)) name = AppTheme.Shorten(name);
+        return name + above;
+    }
+
     /// <summary>Retains Button accessibility and Invoke while bypassing mouse focus acquisition.</summary>
     private sealed class FolderButton : Button
     {
-        internal bool MenuOnly;
-        internal string ShortcutText = "Ctrl+G";
-        internal string? HintOverride;
+        internal const TextFormatFlags Measuring = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine;
         private const int WmLeftButtonDown = 0x0201;
         private const int WmLeftButtonUp = 0x0202;
         private const int WmLeftButtonDoubleClick = 0x0203;
+        private readonly RowFonts _fonts;
+        private readonly ButtonKind _kind;
         private bool _hovered;
         private bool _mouseDown;
-        private bool _isError;
-        private bool _shortcutAvailable;
-        private bool _pathSubtitle;
-        private string _subtitle = string.Empty;
-        private Font? _titleFont;
-        private Font? _detailFont;
-        private Font? _hintFont;
-        private int _fontDpi;
-        internal void RefreshLanguage() { _fontDpi = 0; Invalidate(); }
+        internal UiIcon Icon;
+        internal bool Front, Working, IsError, Open;
+        internal string? Action;
+        internal string Subject = "";
+        internal int Turn, Dpi = 96;
 
-        internal FolderButton()
+        internal FolderButton(RowFonts fonts, ButtonKind kind)
         {
+            _fonts = fonts; _kind = kind;
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
-            UseVisualStyleBackColor = false;
+            UseVisualStyleBackColor = UseMnemonic = TabStop = CausesValidation = Visible = false;
+            AccessibleRole = AccessibleRole.PushButton;
             SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                 ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
                 ControlStyles.UserMouse, true);
             // Keep Selectable: Button.PerformClick and its accessible Invoke require CanSelect.
             // Actual mouse-down processing is handled below without calling Select or Focus.
-        }
-
-        internal void SetContent(string title, string subtitle, bool isError,
-            bool shortcutAvailable, bool canNavigate, bool pathSubtitle)
-        {
-            Text = title;
-            _subtitle = subtitle;
-            _isError = isError;
-            _shortcutAvailable = shortcutAvailable;
-            _pathSubtitle = pathSubtitle;
-            Enabled = canNavigate;
-            Cursor = canNavigate ? Cursors.Hand : Cursors.Default;
-            Invalidate();
         }
 
         protected override void WndProc(ref Message m)
@@ -451,148 +618,110 @@ internal sealed class FolderBar : Form
             if (Width < 2 || Height < 2)
                 return;
 
-            EnsureFonts();
-            Graphics graphics = e.Graphics;
-            bool highContrast = SystemInformation.HighContrast;
-            bool hot = Enabled && _hovered;
-            bool pressed = hot && _mouseDown;
-            Color background = highContrast
-                ? (hot ? SystemColors.Highlight : SystemColors.Window)
-                : pressed ? AppTheme.Tint
-                : hot ? AppTheme.Canvas : AppTheme.Surface;
-            Color foreground = highContrast
-                ? (Enabled ? (hot ? SystemColors.HighlightText : SystemColors.WindowText) : SystemColors.GrayText)
-                : Enabled ? AppTheme.Text : AppTheme.Muted;
-            Color secondary = highContrast ? foreground
-                : _isError ? AppTheme.Danger : AppTheme.Muted;
-            Color border = highContrast ? foreground
-                : _isError ? AppTheme.Danger : AppTheme.Border;
-
-            graphics.Clear(background);
-            using (Pen borderPen = new(border))
-                graphics.DrawRectangle(borderPen, 0, 0, Width - 1, Height - 1);
-
-            if (MenuOnly)
-            {
-                UiIcons.Draw(graphics, new Rectangle((Width - Scale(18)) / 2, (Height - Scale(18)) / 2,
-                    Scale(18), Scale(18)), UiIcon.Chevron, hot ? AppTheme.SelectedText : AppTheme.Muted);
-                return;
-            }
-
-            int inset = Scale(10);
-            int iconWidth = Scale(32);
-            if (Width > Scale(75))
-            {
-                var tile = new Rectangle(inset, (Height - Scale(32)) / 2, iconWidth, Scale(32));
-                using var tilePath = AppTheme.Rounded(tile, Scale(7));
-                using var tileBrush = new SolidBrush(highContrast ? background : AppTheme.FolderTint);
-                graphics.FillPath(tileBrush, tilePath);
-                UiIcons.Draw(graphics, Rectangle.Inflate(tile, -Scale(5), -Scale(5)), UiIcon.FolderGo,
-                    highContrast ? foreground : AppTheme.Folder);
-            }
-
-            int textLeft = Width > Scale(75) ? inset + iconWidth + Scale(12) : Scale(6);
-            int textRight = Math.Max(textLeft, Width - inset);
-            string hint = HintOverride ?? (_shortcutAvailable ? ShortcutText : Localizer.T("Tıkla"));
-            int hintWidth = TextRenderer.MeasureText(graphics, hint, _hintFont!, Size.Empty,
-                TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width + Scale(16);
-            if (Width >= Scale(270))
-            {
-                Rectangle hintBounds = new(Width - inset - hintWidth, (Height - Scale(25)) / 2,
-                    hintWidth, Scale(25));
-                using GraphicsPath hintPath = RoundedRectangle(hintBounds, Scale(5));
-                using SolidBrush hintBrush = new(highContrast ? background : AppTheme.Canvas);
-                using Pen hintPen = new(highContrast ? foreground : AppTheme.Border);
-                graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                graphics.FillPath(hintBrush, hintPath);
-                graphics.DrawPath(hintPen, hintPath);
-                graphics.SmoothingMode = SmoothingMode.None;
-                TextRenderer.DrawText(graphics, hint, _hintFont!, hintBounds, secondary,
-                    TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine |
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-                textRight = hintBounds.Left - Scale(14);
-            }
-
-            int textWidth = Math.Max(0, textRight - textLeft);
-            int titleHeight = Math.Max(Scale(17), (int)Math.Ceiling(_titleFont!.GetHeight(graphics)));
-            int detailHeight = Math.Max(Scale(14), (int)Math.Ceiling(_detailFont!.GetHeight(graphics)));
-            bool showDetail = Height >= titleHeight + detailHeight + Scale(8);
-            int blockHeight = titleHeight + (showDetail ? Scale(1) + detailHeight : 0);
-            int textTop = Math.Max(0, (Height - blockHeight) / 2);
-            TextFormatFlags textFlags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix |
-                TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
-            if (Localizer.IsRtl) textFlags |= TextFormatFlags.RightToLeft | TextFormatFlags.Right;
-            TextRenderer.DrawText(graphics, Text, _titleFont!,
-                new Rectangle(textLeft, textTop, textWidth, titleHeight), foreground,
-                textFlags | TextFormatFlags.EndEllipsis);
-            if (showDetail)
-                TextRenderer.DrawText(graphics, _subtitle, _detailFont!,
-                    new Rectangle(textLeft, textTop + titleHeight + Scale(1), textWidth, detailHeight), secondary,
-                    textFlags | (_pathSubtitle ? TextFormatFlags.PathEllipsis : TextFormatFlags.EndEllipsis));
-
-            if (Focused && ShowFocusCues)
-                ControlPaint.DrawFocusRectangle(graphics, Rectangle.Inflate(ClientRectangle, -Scale(4), -Scale(4)),
-                    foreground, background);
-        }
-
-        private int Scale(int value) => Math.Max(1, (int)Math.Round(value * DeviceDpi / 96d));
-
-        private void EnsureFonts()
-        {
-            if (_fontDpi == DeviceDpi && _titleFont is not null)
-                return;
-
-            _titleFont?.Dispose();
-            _detailFont?.Dispose();
-            _hintFont?.Dispose();
-            float scale = DeviceDpi / 96f;
-            string family = Localizer.FontFamily;
-            _titleFont = new Font(family, 13f * scale, FontStyle.Bold, GraphicsUnit.Pixel);
-            _detailFont = new Font(family, 11.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-            _hintFont = new Font(family, 11.5f * scale, FontStyle.Regular, GraphicsUnit.Pixel);
-            _fontDpi = DeviceDpi;
-        }
-
-        private static GraphicsPath RoundedRectangle(Rectangle bounds, int radius)
-        {
-            int diameter = Math.Min(radius * 2, Math.Min(bounds.Width, bounds.Height));
-            GraphicsPath path = new();
-            path.AddArc(bounds.Left, bounds.Top, diameter, diameter, 180, 90);
-            path.AddArc(bounds.Right - diameter, bounds.Top, diameter, diameter, 270, 90);
-            path.AddArc(bounds.Right - diameter, bounds.Bottom - diameter, diameter, diameter, 0, 90);
-            path.AddArc(bounds.Left, bounds.Bottom - diameter, diameter, diameter, 90, 90);
-            path.CloseFigure();
-            return path;
-        }
-
-        private static void DrawFolder(Graphics graphics, Rectangle bounds, Color color)
-        {
-            float sx = bounds.Width / 24f;
-            float sy = bounds.Height / 22f;
-            PointF Point(float x, float y) => new(bounds.Left + x * sx, bounds.Top + y * sy);
-            using GraphicsPath back = new();
-            back.AddPolygon([Point(1, 4), Point(9, 4), Point(12, 7), Point(23, 7), Point(23, 19), Point(1, 19)]);
-            using GraphicsPath front = new();
-            front.AddPolygon([Point(1, 10), Point(23, 10), Point(20.5f, 19), Point(2.5f, 19)]);
-            using Pen pen = new(color, Math.Max(1f, sx)) { LineJoin = LineJoin.Round };
-            using SolidBrush brush = new(Color.FromArgb(42, color));
-            SmoothingMode previous = graphics.SmoothingMode;
+            var graphics = e.Graphics;
+            bool contrast = SystemInformation.HighContrast, hot = Enabled && (_hovered || Open), full = Enabled || Working || _kind == ButtonKind.Message;
+            Color back = hot ? _mouseDown && !contrast ? AppTheme.Border : AppTheme.Tint : AppTheme.Surface;
+            Color Tone(Color color) => contrast && hot ? SystemColors.HighlightText : full ? color : AppTheme.Faded(color, AppTheme.Surface);
+            Color text = Tone(AppTheme.Text), quiet = Tone(AppTheme.Muted);
+            graphics.Clear(AppTheme.Surface);
             graphics.SmoothingMode = SmoothingMode.AntiAlias;
-            graphics.FillPath(brush, back);
-            graphics.DrawPath(pen, back);
-            graphics.DrawPath(pen, front);
-            graphics.SmoothingMode = previous;
+            if (hot) Fill(ClientRectangle, back);
+            switch (_kind)
+            {
+                case ButtonKind.Folder when Front:
+                    var badge = new Rectangle(0, 0, Height, Height);
+                    var fill = contrast && hot ? SystemColors.HighlightText : full ? AppTheme.Primary : AppTheme.Faded(AppTheme.Primary, AppTheme.Surface);
+                    Fill(Mirror(badge), fill);
+                    Symbol(badge, 17, UiIcon.Go, contrast && hot ? SystemColors.Highlight : AppTheme.OnPrimary);
+                    Caption(Height + Scale(10), Scale(8), Text, RowFont.Strong, text);
+                    break;
+                case ButtonKind.Folder:
+                    Symbol(new Rectangle(Scale(11), 0, Scale(15), Height), 15, Icon, Working ? text : quiet);
+                    Caption(Scale(11 + 15 + 8), Scale(11), Text, RowFont.Body, text);
+                    break;
+                case ButtonKind.Menu:
+                    Symbol(ClientRectangle, 16, UiIcon.Chevron, text);
+                    break;
+                case ButtonKind.Back:
+                    Symbol(new Rectangle(Scale(12), 0, Scale(16), Height), 16, UiIcon.Back, text);
+                    if (Width > Scale(48)) Caption(Scale(12 + 16 + 7), Scale(11), Text, RowFont.Body, text);
+                    break;
+                case ButtonKind.Message:
+                    Color tone = IsError ? Tone(AppTheme.Danger) : quiet;
+                    if (IsError) Symbol(new Rectangle(Scale(12), 0, Scale(16), Height), 16, UiIcon.Warning, tone);
+                    int action = Action is null ? 0 : TextRenderer.MeasureText(graphics, Action, _fonts.Get(RowFont.Message, Dpi), Size.Empty, Measuring).Width + Scale(2);
+                    Caption(Scale(IsError ? 12 + 16 + 8 : 12), Scale(12) + (Action is null ? 0 : action + Scale(10)), Text, RowFont.Message, tone, wrap: true);
+                    if (Action is not null)
+                    {
+                        Caption(Width - Scale(12) - action, Scale(12), Action, RowFont.Message, text);
+                        var line = Mirror(new Rectangle(Width - Scale(12) - action, Height / 2 + Scale(8), action - Scale(2), Scale(1)));
+                        using var brush = new SolidBrush(text); graphics.FillRectangle(brush, line);
+                    }
+                    break;
+            }
+            if (Focused && ShowFocusCues)
+                ControlPaint.DrawFocusRectangle(graphics, Rectangle.Inflate(ClientRectangle, -Scale(2), -Scale(2)), text, back);
+
+            Rectangle Mirror(Rectangle area) => Localizer.IsRtl ? area with { X = Width - area.Right } : area;
+            void Fill(Rectangle area, Color color)
+            {
+                using var shape = AppTheme.Rounded(area, Scale(6)); using var brush = new SolidBrush(color);
+                graphics.FillPath(brush, shape);
+            }
+            void Symbol(Rectangle area, int size, UiIcon icon, Color color)
+            {
+                area = Mirror(area); int side = Scale(size);
+                var place = new Rectangle(area.X + (area.Width - side) / 2, area.Y + (area.Height - side) / 2, side, side);
+                if (Working)
+                {
+                    using var pen = new Pen(color, Scale(2)) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+                    graphics.DrawArc(pen, Rectangle.Inflate(place, -Scale(1), -Scale(1)), Turn, 260);
+                }
+                else if (Localizer.IsRtl && icon is (UiIcon.Go or UiIcon.Back)) UiIcons.DrawMirrored(graphics, place, icon, color);
+                else UiIcons.Draw(graphics, place, icon, color);
+            }
+            void Caption(int left, int right, string value, RowFont font, Color color, bool wrap = false)
+            {
+                if (Width - left - right < Scale(12)) return;
+                var area = Mirror(new Rectangle(left, 0, Width - left - right, Height));
+                var flags = TextFormatFlags.NoPadding | TextFormatFlags.NoPrefix | TextFormatFlags.EndEllipsis;
+                if (Localizer.IsRtl) flags |= TextFormatFlags.Right;
+                if (_kind == ButtonKind.Folder ? Localizer.ReadsRtl(value) : Localizer.IsRtl) flags |= TextFormatFlags.RightToLeft;
+                if (wrap && TextRenderer.MeasureText(graphics, value, _fonts.Get(font, Dpi), Size.Empty, Measuring).Width > area.Width)
+                {
+                    // A long message uses two smaller lines; the tooltip keeps the whole text.
+                    var small = _fonts.Get(RowFont.Small, Dpi); flags = flags & ~TextFormatFlags.EndEllipsis | TextFormatFlags.WordBreak;
+                    Size Taken(string part) => TextRenderer.MeasureText(graphics, part, small, new Size(area.Width, Height * 9), flags);
+                    // A long name without spaces is not wrapped; it is then too wide instead of too high.
+                    bool Fits(string part) => Taken(part) is var size && size.Height <= small.Height * 2 + 1 && size.Width <= area.Width;
+                    // Windows cuts wrapped text without a sign. Shorten the folder name first, then the end.
+                    string name = Subject;
+                    if (name.Length > 0 && value.Contains(name, StringComparison.Ordinal))
+                        while (name.Length > 6 && !Fits(value))
+                        {
+                            string shorter = AppTheme.Shorten(name);
+                            value = value.Replace(name, shorter, StringComparison.Ordinal); name = shorter;
+                        }
+                    while (value.Length > 8 && !Fits(value)) value = AppTheme.Shorten(value);
+                    int height = Math.Min(Height, Taken(value).Height);
+                    TextRenderer.DrawText(graphics, value, small, new Rectangle(area.X, (Height - height) / 2, area.Width, height), color, flags);
+                }
+                else
+                {
+                    // Of two folders with the same name, the folder above must stay readable.
+                    if (_kind == ButtonKind.Folder && Subject.Length > 0) value = FitTwin(value, Subject, part => TextRenderer.MeasureText(graphics, part, _fonts.Get(font, Dpi), Size.Empty, Measuring).Width <= area.Width);
+                    TextRenderer.DrawText(graphics, value, _fonts.Get(font, Dpi), area, color, flags | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter);
+                }
+            }
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                _titleFont?.Dispose();
-                _detailFont?.Dispose();
-                _hintFont?.Dispose();
-            }
-            base.Dispose(disposing);
-        }
+        private int Scale(int value) => Math.Max(1, (int)Math.Round(value * Dpi / 96d));
     }
+}
+
+/// <summary>What the row offers for the current file dialog.</summary>
+internal sealed record RowContent(IReadOnlyList<FolderChoice> Choices, bool ShortcutAvailable, bool HasMenu, string? Previous)
+{
+    internal bool SameAs(RowContent other) => ShortcutAvailable == other.ShortcutAvailable && HasMenu == other.HasMenu &&
+        Previous == other.Previous && Choices.SequenceEqual(other.Choices);
 }

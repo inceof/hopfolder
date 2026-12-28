@@ -55,6 +55,8 @@ internal static class Native
     [DllImport("user32.dll")] internal static extern bool IsChild(nint parent, nint h);
     [DllImport("user32.dll")] internal static extern nint GetParent(nint h);
     [DllImport("user32.dll")] internal static extern nint GetAncestor(nint h, uint flags);
+    [DllImport("user32.dll")] private static extern nint GetWindow(nint h, uint command);
+    internal static nint Owner(nint h) => GetWindow(h, 4);
     [DllImport("user32.dll")] internal static extern bool EnumWindows(EnumProc callback, nint p);
     [DllImport("user32.dll")] private static extern bool EnumChildWindows(nint h, EnumProc callback, nint p);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(nint h, StringBuilder b, int count);

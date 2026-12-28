@@ -52,10 +52,23 @@ internal static class SourceHarness
                 Record("Windows 11 active tab is the sole source for its window", active &&
                     current.Count(f => f.WindowHandle == first) == 1 &&
                     current.Single(f => f.WindowHandle == first).Path == tab);
+                Record("the tab behind the active one is offered separately", reader.BackgroundTabs.Count(f => f.WindowHandle == first) == 1 &&
+                    reader.BackgroundTabs.Single(f => f.WindowHandle == first).Path == changed);
                 Record("single-window read uses only the active Explorer tab", ReadSingle(reader, first, second)?.Path == tab);
                 FocusOwned(first);
                 Native.Keys((0x11, false), (0x10, false), (0x09, false), (0x09, true), (0x10, true), (0x11, true));
                 Record("switching back changes source to previous Explorer tab", Until(() => Has(reader, first, changed), 7000));
+                Record("background tab list follows the tab in front", reader.BackgroundTabs.Any(f => f.WindowHandle == first && f.Path == tab) &&
+                    !reader.BackgroundTabs.Any(f => f.Path == changed));
+                // A tab that was already listed is brought forward, moved to another folder and left again.
+                string moved = Directory.CreateDirectory(Path.Combine(fixture, "Sonradan geçilen Ü")).FullName;
+                FocusOwned(first); Native.Keys((0x11, false), (0x09, false), (0x09, true), (0x11, true));
+                bool forward = Until(() => Has(reader, first, tab), 7000);
+                NavigateTabOwned(first, moved);
+                Record("a listed tab can move to another folder", forward && Until(() => Has(reader, first, moved), 7000));
+                FocusOwned(first); Native.Keys((0x11, false), (0x10, false), (0x09, false), (0x09, true), (0x10, true), (0x11, true));
+                Record("a tab that moved is listed with its new folder", Until(() => Has(reader, first, changed), 7000) &&
+                    reader.BackgroundTabs.Count(f => f.WindowHandle == first) == 1 && reader.BackgroundTabs.Any(f => f.Path == moved));
                 Probe(first, "previous-tab", reader.GetFreshFoldersAsync(CancellationToken.None).GetAwaiter().GetResult());
             }
 
@@ -81,11 +94,39 @@ internal static class SourceHarness
             Results.Add(new { Name = "read time with many windows", Status = "INFO", Windows = listed, Samples = single.Count,
                 SingleMedianMs = (single[9] + single[10]) / 2, SingleMaximumMs = single[^1], CompleteMedianMs = (complete[9] + complete[10]) / 2, CompleteMaximumMs = complete[^1] });
             Record("single-window read is available with ten source windows", listed >= 10);
+
+            if (tabCreated)
+            {
+                // The same windows with many more tabs behind the active one.
+                for (int index = 0; index < 8; index++)
+                {
+                    FocusOwned(first); int count = Tabs(first);
+                    if (!Native.Keys((0x11, false), (0x54, false), (0x54, true), (0x11, true)) || !Until(() => Tabs(first) > count, 4000)) throw new Exception("Cannot create a timed fixture tab.");
+                    NavigateTabOwned(first, Directory.CreateDirectory(Path.Combine(fixture, "Sekme Ğ " + index)).FullName);
+                }
+                complete.Clear();
+                for (int sample = 0; sample < 40; sample++)
+                {
+                    var watch = Stopwatch.StartNew(); reader.GetFreshFoldersAsync(CancellationToken.None).GetAwaiter().GetResult(); complete.Add(watch.Elapsed.TotalMilliseconds);
+                }
+                complete.Sort();
+                Results.Add(new { Name = "complete read time with many tabs", Status = "INFO", Tabs = Tabs(first), Samples = complete.Count,
+                    CompleteMedianMs = (complete[19] + complete[20]) / 2, CompleteP95Ms = complete[37], CompleteMaximumMs = complete[^1] });
+                Record("every background tab of a window is offered", reader.BackgroundTabs.Count(f => f.WindowHandle == first) == Tabs(first) - 1);
+                // Explorer asks before closing a window with several tabs; leave one.
+                for (int left = Tabs(first); left > 1; left = Tabs(first))
+                {
+                    FocusOwned(first); Native.Keys((0x11, false), (0x57, false), (0x57, true), (0x11, true));
+                    if (!Until(() => Tabs(first) < left, 3000)) break;
+                }
+            }
         }
         catch (Exception e) { Results.Add(new { Name = "source harness exception", Status = "FAIL", Error = e.ToString() }); failures++; }
         finally { foreach (var window in owned.ToArray()) CloseOwned(window); }
         return Finish(output);
     }
+
+    private static int Tabs(nint window) => Native.Children(window).Count(h => Native.Class(h) == "ShellTabWindowClass");
 
     private static bool Has(ExplorerSource reader, nint window, string path) =>
         reader.GetFreshFoldersAsync(CancellationToken.None).GetAwaiter().GetResult()

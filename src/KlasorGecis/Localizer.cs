@@ -45,6 +45,9 @@ internal static class Localizer
         return message;
     }
 
+    /// <summary>A folder name keeps its own reading direction; only its place follows the interface.</summary>
+    internal static bool ReadsRtl(string name) => name.FirstOrDefault(char.IsLetter) is >= '\u0590' and <= '\u08FF';
+
     internal static void ApplyOrientation(Control control)
     {
         // Only UI direction/font changes; user text is never passed through T.

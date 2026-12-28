@@ -15,8 +15,14 @@ internal interface IAppSettings
     string? SetShortcut(ShortcutBinding value);
     string? ClearHistory();
     string? AddCurrentFavorite();
+    string? AddFavoriteFolder(string path);
+    string? RenameFavorite(string path, string displayName);
+    string? MoveFavorite(string path, int offset);
     string? RemoveFavorite(string path);
     string? SetLanguage(string code);
+    bool IsElevated { get; }
+    void OpenDiagnostics();
+    void RestartElevated();
 }
 
 /// <summary>Isolates the existing startup writer's bool/error contract from UI feedback.</summary>

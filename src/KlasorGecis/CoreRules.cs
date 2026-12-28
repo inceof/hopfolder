@@ -43,27 +43,49 @@ internal static class CoreRules
     /// Sizes the row with its own window scale: a DPI-unaware dialog reports 96 on any monitor.
     /// The row learns another monitor's scale only by moving there, so it may be placed twice.
     /// </summary>
-    internal static void AttachBar(Rectangle dialog, Rectangle workingArea, Func<int> barDpi, Action<Rectangle> attach)
+    internal static void AttachBar(Rectangle dialog, Rectangle workingArea, Func<int> barDpi,
+        Func<int, int, (int Anchor, int Width)> measure, Action<Rectangle> attach)
     {
         int dpi = barDpi();
-        attach(PlaceBar(dialog, workingArea, dpi));
+        attach(Place(dpi));
         int moved = barDpi();
-        if (moved != dpi) attach(PlaceBar(dialog, workingArea, moved));
+        if (moved != dpi) attach(Place(moved));
+        Rectangle Place(int scale)
+        {
+            var (anchor, width) = measure(scale, BarLimit(dialog, workingArea, scale));
+            return PlaceBar(dialog, workingArea, scale, anchor, width);
+        }
     }
 
-    public static Rectangle PlaceBar(Rectangle dialog, Rectangle workingArea, int dpi)
+    /// <summary>The widest row: never wider than 500 or than its dialog, but always room for one folder.</summary>
+    internal static int BarLimit(Rectangle dialog, Rectangle workingArea, int dpi)
+    {
+        float scale = Math.Clamp(dpi, 96, 768) / 96f;
+        int width = Math.Clamp(dialog.Width, (int)Math.Round(240 * scale), (int)Math.Round(500 * scale));
+        return Math.Max(1, Math.Min(width, workingArea.Width - BarMargin(workingArea, scale) * 2));
+    }
+
+    private static int BarMargin(Rectangle workingArea, float scale) =>
+        Math.Min((int)Math.Round(8 * scale), Math.Max(0, (workingArea.Width - 1) / 2));
+
+    /// <summary>
+    /// Centers the row by its usual width, so its left edge stays put when a button is added at the end.
+    /// </summary>
+    public static Rectangle PlaceBar(Rectangle dialog, Rectangle workingArea, int dpi, int anchor, int width)
     {
         if (workingArea.Width <= 0 || workingArea.Height <= 0) return Rectangle.Empty;
         float scale = Math.Clamp(dpi, 96, 768) / 96f;
-        int margin = Math.Min((int)Math.Round(8 * scale), Math.Max(0, (workingArea.Width - 1) / 2));
-        int width = Math.Min((int)Math.Round(500 * scale), workingArea.Width - margin * 2);
-        int height = Math.Min((int)Math.Round(50 * scale), workingArea.Height);
+        int margin = BarMargin(workingArea, scale);
+        width = Math.Min(width, workingArea.Width - margin * 2);
+        int height = Math.Min((int)Math.Round(40 * scale), workingArea.Height);
         int gap = (int)Math.Round(4 * scale);
-        int x = Math.Clamp(dialog.Left + (dialog.Width - width) / 2,
-            workingArea.Left + margin, workingArea.Right - margin - width);
+        int start = Localizer.IsRtl ? dialog.Left + (dialog.Width + anchor) / 2 - width : dialog.Left + (dialog.Width - anchor) / 2;
+        int x = Math.Clamp(start, workingArea.Left + margin, workingArea.Right - margin - width);
         int y = dialog.Bottom + gap;
         if (y + height > workingArea.Bottom)
             y = dialog.Top - gap - height;
+        // A dialog that fills the screen leaves no room outside: the row then sits on its title bar,
+        // between the title and the close button, instead of over the file name and Save.
         y = Math.Clamp(y, workingArea.Top, workingArea.Bottom - height);
         return new Rectangle(x, y, width, height);
     }
