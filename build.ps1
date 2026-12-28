@@ -297,6 +297,7 @@ try {
     & (Join-Path $PSScriptRoot 'tests\ChecksumTests.ps1') *> (Join-Path $runRoot 'checksum-tests.log')
     $steps.checksums = $LASTEXITCODE
     if ($steps.checksums -ne 0) { throw 'Checksum/guard regressions failed; see checksum-tests.log.' }
+    if ($env:KLASORGECIS_TEST_GROUPS) { throw 'KLASORGECIS_TEST_GROUPS must not be set for a build; every test group has to run.' }
     $env:KLASORGECIS_EXPECT_RUNTIME = $target
     $stdoutPath = Join-Path $runRoot 'tests.stdout.txt'; $stderrPath = Join-Path $runRoot 'tests.stderr.txt'
     $test = Start-Process -FilePath (Join-Path $testsDirectory 'KlasorGecis.Tests.exe') -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
