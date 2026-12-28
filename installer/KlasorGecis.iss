@@ -31,10 +31,13 @@ Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
 ShowLanguageDialog=yes
-; Versions up to 0.5.5 stay running when Restart Manager asks them to close, which
+; Versions up to 0.6.0 stay running when Restart Manager asks them to close, which
 ; aborted an upgrade over a running copy. Close it once that request times out.
 CloseApplications=force
 RestartApplications=no
+; The app and the user can change what the tasks once created. Repeating the choices of an
+; earlier setup turned "Start with Windows" back on after it was switched off in Settings.
+UsePreviousTasks=no
 VersionInfoVersion={#AppVersion}.0
 VersionInfoDescription=Klasör Geçiş Windows x64 Setup
 VersionInfoProductName={#AppName}
@@ -76,7 +79,7 @@ arabic.LaunchApp=تشغيل %1
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; GroupDescription: "{cm:ExtraOptions}"; Flags: unchecked
-Name: "autostart"; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:ExtraOptions}"; Flags: unchecked
+Name: "autostart"; Description: "{cm:StartWithWindows}"; GroupDescription: "{cm:ExtraOptions}"; Flags: unchecked; Check: not StartsWithWindows
 
 [Files]
 Source: "{#PayloadDir}\KlasorGecis.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -164,6 +167,17 @@ begin
   if (Slashes mod 2) <> 0 then Exit;
   Delete(Profile, Length(Profile) - (Slashes div 2) + 1, Slashes div 2);
   Result := IsStartupProfilePath(Profile);
+end;
+
+// Offer the task only while this installation does not start with Windows. An unticked box
+// would otherwise contradict an entry that setup keeps as it is.
+function StartsWithWindows: Boolean;
+var
+  Command: String;
+begin
+  Result := RegQueryStringValue(HKCU,
+    'Software\Microsoft\Windows\CurrentVersion\Run', 'KlasorGecis', Command) and
+    OwnsStartupCommand(Command, AddBackslash(WizardDirValue) + 'KlasorGecis.exe');
 end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
