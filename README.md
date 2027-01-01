@@ -17,10 +17,10 @@ press <kbd>Ctrl</kbd>+<kbd>G</kbd> and it goes to the folder you have open in Fi
 <p align="center">Free at home and at work · Open source · No administrator rights · <a href="README.tr.md">Türkçe</a></p>
 
 <p align="center">
-  <img src="docs/images/demo-en.gif" alt="Screen recording: a folder is open in File Explorer, a Save As window opens in another folder, Ctrl+G takes it to the open folder and the file name stays" width="100%">
+  <img src="docs/images/demo-en.webp" alt="Screen recording: a folder is open in File Explorer, a Save As window opens in another folder, Ctrl+G takes it to the open folder and the file name stays" width="100%">
 </p>
 
-<p align="center"><sub>A real recording with sample folders; the captions were added later. Windows is in Turkish here, HopFolder is in English.</sub></p>
+<p align="center"><sub>A real recording with sample folders; the captions were added later.</sub></p>
 
 ## What it does
 
@@ -29,7 +29,7 @@ You are working in a project folder. You save something from another app, and th
 HopFolder adds a small bar to that window. One click, or <kbd>Ctrl</kbd>+<kbd>G</kbd>, and you are in the right folder. The file name you typed stays.
 
 <p align="center">
-  <img src="docs/images/bar-en.png" alt="The HopFolder bar with three folders and its open menu" width="520">
+  <img src="docs/images/bar-en.png" alt="A Save As window with the HopFolder bar under it: three folders and the open menu" width="700">
 </p>
 
 - **Three folders, one click away.** The folder you last looked at in File Explorer, another open folder or tab, and your first favorite.

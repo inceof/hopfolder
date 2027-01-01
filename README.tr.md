@@ -17,7 +17,7 @@ HopFolder, Windows için küçük ve ücretsiz bir programdır. Aç ya da Kaydet
 <p align="center">Evde ve işte ücretsiz · Açık kaynak · Yönetici izni gerekmez · <a href="README.md">English</a></p>
 
 <p align="center">
-  <img src="docs/images/demo-tr.gif" alt="Ekran kaydı: Dosya Gezgini'nde bir klasör açık, Farklı Kaydet penceresi başka bir klasörde açılıyor, Ctrl+G onu açık klasöre götürüyor ve dosya adı yerinde kalıyor" width="100%">
+  <img src="docs/images/demo-tr.webp" alt="Ekran kaydı: Dosya Gezgini'nde bir klasör açık, Farklı Kaydet penceresi başka bir klasörde açılıyor, Ctrl+G onu açık klasöre götürüyor ve dosya adı yerinde kalıyor" width="100%">
 </p>
 
 <p align="center"><sub>Örnek klasörlerle alınmış gerçek ekran kaydıdır; açıklamalar sonradan eklendi.</sub></p>
@@ -29,7 +29,7 @@ Bir proje klasöründe çalışıyorsunuz. Başka bir programda dosya kaydedecek
 HopFolder bu pencereye küçük bir satır ekler. Tek tıkla ya da <kbd>Ctrl</kbd>+<kbd>G</kbd> ile doğru klasöre geçersiniz. Yazdığınız dosya adı yerinde kalır.
 
 <p align="center">
-  <img src="docs/images/bar-tr.png" alt="Farklı Kaydet penceresinin altında üç klasörlü HopFolder satırı ve açık menüsü" width="100%">
+  <img src="docs/images/bar-tr.png" alt="Farklı Kaydet penceresinin altında üç klasörlü HopFolder satırı ve açık menüsü" width="700">
 </p>
 
 - **Üç klasör, tek tık uzağınızda.** Dosya Gezgini'nde son baktığınız klasör, açık olan bir başka klasör ya da sekme ve ilk favoriniz.
