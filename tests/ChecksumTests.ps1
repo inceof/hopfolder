@@ -2,7 +2,7 @@
 param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
-$taskFixture = Join-Path ([IO.Path]::GetTempPath()) ('KlasorGecis-hash-' + [Guid]::NewGuid().ToString('N'))
+$taskFixture = Join-Path ([IO.Path]::GetTempPath()) ('HopFolder-hash-' + [Guid]::NewGuid().ToString('N'))
 $taskScript = Join-Path (Split-Path $PSScriptRoot -Parent) 'build.ps1'
 $taskShell = (Get-Process -Id $PID).Path
 $taskSourceName = 'src\' + [char]0x00f6 + 'rnek.cs'
@@ -21,7 +21,7 @@ function Invoke-Checksum([string]$Mode, [bool]$ShouldPass) {
 try {
     [IO.Directory]::CreateDirectory((Join-Path $taskFixture 'release\win-x64')) | Out-Null
     [IO.Directory]::CreateDirectory((Join-Path $taskFixture 'src')) | Out-Null
-    [IO.File]::WriteAllText((Join-Path $taskFixture 'release\win-x64\KlasorGecis.exe'), 'synthetic executable fixture')
+    [IO.File]::WriteAllText((Join-Path $taskFixture 'release\win-x64\HopFolder.exe'), 'synthetic executable fixture')
     [IO.File]::WriteAllText((Join-Path $taskFixture 'README_TR.md'), 'sentetik belge')
     [IO.File]::WriteAllText((Join-Path $taskFixture $taskSourceName), 'sentetik kaynak')
     Copy-Item -LiteralPath $taskScript -Destination (Join-Path $taskFixture 'build.ps1')
@@ -102,7 +102,7 @@ try {
     Expect-Rejection { Assert-NoticeTarget $notice $fixtureTarget } 'notice target'
     Write-Host "PASS runtime build guards: $guardChecks invalid fixtures rejected; Unicode candidate, valid packs/bundle/test evidence accepted"
     Invoke-Checksum '-RefreshChecksums' $true
-    [IO.File]::AppendAllText((Join-Path $taskFixture 'release\win-x64\KlasorGecis.exe'), 'changed')
+    [IO.File]::AppendAllText((Join-Path $taskFixture 'release\win-x64\HopFolder.exe'), 'changed')
     Invoke-Checksum '-VerifyChecksums' $false
     Invoke-Checksum '-RefreshChecksums' $true
     Invoke-Checksum '-VerifyChecksums' $true

@@ -24,8 +24,8 @@ jobs:
           global-json-file: global.json
       - name: Build, test and publish portable files
         env:
-          NUGET_PACKAGES: ${{ runner.temp }}/klasor-gecis-nuget
-          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/klasor-gecis-nuget-http
+          NUGET_PACKAGES: ${{ runner.temp }}/hopfolder-nuget
+          NUGET_HTTP_CACHE_PATH: ${{ runner.temp }}/hopfolder-nuget-http
         run: ./build.ps1
       - name: Verify package checksums
         run: ./build.ps1 -VerifyChecksums
@@ -37,11 +37,11 @@ jobs:
       - name: Store portable files with license notices
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: KlasorGecis-windows-x64
+          name: HopFolder-windows-x64
           if-no-files-found: error
           retention-days: 7
           path: |
-            release/win-x64/KlasorGecis.exe
+            release/win-x64/HopFolder.exe
             release/win-x64/LICENSE
             release/win-x64/THIRD-PARTY-NOTICES.md
             release/win-x64/licenses/**

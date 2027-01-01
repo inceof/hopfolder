@@ -1,0 +1,54 @@
+namespace HopFolder;
+
+internal sealed class ShortcutDialog : Form
+{
+    internal ShortcutDialog(ShortcutBinding current, Func<ShortcutBinding, string?> apply)
+    {
+        Text = Localizer.T("Kısayol ayarı");
+        Name = "HopFolderShortcutSettings";
+        FormBorderStyle = FormBorderStyle.FixedDialog;
+        MaximizeBox = MinimizeBox = ShowInTaskbar = false;
+        StartPosition = FormStartPosition.CenterScreen;
+        SuspendLayout();
+        AutoScaleMode = AutoScaleMode.Dpi;
+        AutoScaleDimensions = new SizeF(96, 96); ClientSize = new Size(400, 236);
+        BackColor = AppTheme.Surface; ForeColor = AppTheme.Text; Font = AppTheme.Body;
+        var title = new Label { Text = Localizer.T("Yeni kısayol"), Font = AppTheme.Strong, Bounds = new Rectangle(17, 16, 366, 20) };
+        var help = new Label { Text = Localizer.T("Ctrl veya Alt ile bir harf, sayı ya da F tuşuna basın."),
+            ForeColor = AppTheme.Muted, AutoSize = false, Bounds = new Rectangle(17, 38, 366, 34) };
+        var entry = new TextBox { ReadOnly = true, Text = current.DisplayText,
+            Name = "ShortcutEntry", AccessibleName = Localizer.T("Yeni kısayol"), Bounds = new Rectangle(20, 76, 360, 36),
+            Font = AppTheme.Heading, BackColor = AppTheme.Canvas, ForeColor = AppTheme.Text, BorderStyle = BorderStyle.FixedSingle, TextAlign = HorizontalAlignment.Center };
+        var status = new Label { AutoSize = false, Bounds = new Rectangle(17, 124, 366, 50), ForeColor = AppTheme.Muted,
+            Text = Localizer.T("Kısayol başka bir programdaysa önceki ayar korunur.") };
+        var chosen = current;
+        entry.KeyDown += (_, e) =>
+        {
+            if (e.KeyCode is Keys.Tab or Keys.Escape) return;
+            e.SuppressKeyPress = true;
+            // A modifier on its own starts a combination; it is not a rejected shortcut.
+            if (e.KeyCode is Keys.ControlKey or Keys.Menu or Keys.ShiftKey or Keys.LWin or Keys.RWin) return;
+            if (ShortcutBinding.FromKeys(e.KeyData) is { } candidate)
+            {
+                chosen = candidate; entry.Text = chosen.DisplayText; status.ForeColor = AppTheme.Muted; status.Text = Localizer.T("Kaydet ile uygulayın.");
+            }
+            else { status.ForeColor = AppTheme.Danger; status.Text = Localizer.T("Ctrl/Alt ile harf, sayı veya F tuşu kullanın. F12 ve Alt+F4 ayrılamaz."); }
+        };
+        var reset = new ThemeButton { Text = Localizer.T("Varsayılan"), Bounds = new Rectangle(20, 184, 120, 34) };
+        reset.Click += (_, _) => { chosen = ShortcutBinding.Default; entry.Text = chosen.DisplayText; status.ForeColor = AppTheme.Muted; status.Text = Localizer.T("Kaydet ile uygulayın."); };
+        var save = new ThemeButton(ThemeButton.Look.Primary) { Text = Localizer.T("Kaydet"), Bounds = new Rectangle(184, 184, 94, 34) };
+        save.Click += (_, _) =>
+        {
+            string? error = apply(chosen);
+            if (error is not null) { status.ForeColor = AppTheme.Danger; status.Text = error; return; }
+            DialogResult = DialogResult.OK; Close();
+        };
+        var cancel = new ThemeButton { Text = Localizer.T("İptal"), DialogResult = DialogResult.Cancel, Bounds = new Rectangle(286, 184, 94, 34) };
+        CancelButton = cancel;
+        Controls.AddRange([title, help, entry, status, reset, save, cancel]);
+        ResumeLayout(true);
+        Localizer.ApplyOrientation(this);
+        HandleCreated += (_, _) => AppTheme.TitleBar(this);
+        Shown += (_, _) => entry.Focus();
+    }
+}

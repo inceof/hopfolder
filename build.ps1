@@ -14,7 +14,7 @@ if ([string]::IsNullOrEmpty($PackageRoot)) { $PackageRoot = $PSScriptRoot }
 function Get-PackageFiles([string]$Root) {
     $names = [Collections.Generic.List[string]]::new()
     $readme = if (Test-Path -LiteralPath (Join-Path $Root 'README.md') -PathType Leaf) { 'README.md' } else { 'README_TR.md' }
-    foreach ($relative in @($readme, 'build.ps1', 'release/win-x64/KlasorGecis.exe')) {
+    foreach ($relative in @($readme, 'build.ps1', 'release/win-x64/HopFolder.exe')) {
         if (-not (Test-Path -LiteralPath (Join-Path $Root $relative) -PathType Leaf)) {
             throw "Paket dosyasi bulunamadi: $relative"
         }
@@ -123,7 +123,7 @@ function Read-SingleFileRuntime([string]$ExePath) {
         for ($i = 0; $i -lt $count; $i++) {
             $start = $reader.ReadInt64(); $size = $reader.ReadInt64(); $compressed = $reader.ReadInt64()
             $null = $reader.ReadByte(); $name = $reader.ReadString()
-            $key = if ($name -eq 'KlasorGecis.runtimeconfig.json') { 'RuntimeConfig' } elseif ($name -eq 'KlasorGecis.deps.json') { 'Deps' } else { $null }
+            $key = if ($name -eq 'HopFolder.runtimeconfig.json') { 'RuntimeConfig' } elseif ($name -eq 'HopFolder.deps.json') { 'Deps' } else { $null }
             if ($null -eq $key) { continue }
             if ($result.ContainsKey($key)) { throw 'Duplicate bundle runtime metadata.' }
             $resume = $stream.Position
@@ -217,10 +217,10 @@ if ($null -eq $dotnetCommand) {
     throw '.NET 10 SDK bulunamadi. SDK kurulduktan sonra yeni bir PowerShell penceresi acin.'
 }
 $dotnetPath = $dotnetCommand.Source
-$testsProject = Join-Path $PSScriptRoot 'tests\KlasorGecis.Tests\KlasorGecis.Tests.csproj'
-$appProject = Join-Path $PSScriptRoot 'src\KlasorGecis\KlasorGecis.csproj'
+$testsProject = Join-Path $PSScriptRoot 'tests\HopFolder.Tests\HopFolder.Tests.csproj'
+$appProject = Join-Path $PSScriptRoot 'src\HopFolder\HopFolder.csproj'
 $publishDirectory = Join-Path $PSScriptRoot 'release\win-x64'
-$runRoot = Join-Path $PSScriptRoot 'tests\KlasorGecis.Tests\bin\Release\net10.0-windows\win-x64\publish'
+$runRoot = Join-Path $PSScriptRoot 'tests\HopFolder.Tests\bin\Release\net10.0-windows\win-x64\publish'
 if ($CandidateRoot) {
     New-Item -ItemType Directory -Path $CandidateRoot -ErrorAction Stop | Out-Null
     $runRoot = $CandidateRoot
@@ -229,7 +229,7 @@ if ($CandidateRoot) {
 [IO.Directory]::CreateDirectory($runRoot) | Out-Null
 $testsDirectory = if ($CandidateRoot) { Join-Path $runRoot 'tests' } else { $runRoot }
 $oldTemp = $env:TEMP; $oldTmp = $env:TMP
-$oldExpected = [Environment]::GetEnvironmentVariable('KLASORGECIS_EXPECT_RUNTIME', 'Process')
+$oldExpected = [Environment]::GetEnvironmentVariable('HOPFOLDER_EXPECT_RUNTIME', 'Process')
 $steps = [ordered]@{}
 
 Push-Location -LiteralPath $PSScriptRoot
@@ -249,13 +249,13 @@ try {
     Write-Host "SDK $sdk; runtime target $target"
 
     $appArtifacts = @(); $testArtifacts = @()
-    $appAssets = Join-Path $PSScriptRoot 'src\KlasorGecis\obj\project.assets.json'
-    $testAssets = Join-Path $PSScriptRoot 'tests\KlasorGecis.Tests\obj\project.assets.json'
+    $appAssets = Join-Path $PSScriptRoot 'src\HopFolder\obj\project.assets.json'
+    $testAssets = Join-Path $PSScriptRoot 'tests\HopFolder.Tests\obj\project.assets.json'
     if ($CandidateRoot) {
         $appArtifacts = @('--artifacts-path', (Join-Path $runRoot 'artifacts-app'))
         $testArtifacts = @('--artifacts-path', (Join-Path $runRoot 'artifacts-tests'))
-        $appAssets = Join-Path $runRoot 'artifacts-app\obj\KlasorGecis\project.assets.json'
-        $testAssets = Join-Path $runRoot 'artifacts-tests\obj\KlasorGecis.Tests\project.assets.json'
+        $appAssets = Join-Path $runRoot 'artifacts-app\obj\HopFolder\project.assets.json'
+        $testAssets = Join-Path $runRoot 'artifacts-tests\obj\HopFolder.Tests\project.assets.json'
     }
     # An SDK-installed app host is omitted from downloadDependencies and may lack
     # the NuGet package notices. Resolve packs through NuGet for both publishes.
@@ -275,7 +275,7 @@ try {
     $steps.appPublish = $LASTEXITCODE
     if ($steps.appPublish -ne 0) { throw "App publish failed: $($steps.appPublish); see app-publish.log" }
     $appPacks = Assert-RuntimePacks $appAssets $target
-    $exePath = Join-Path $publishDirectory 'KlasorGecis.exe'
+    $exePath = Join-Path $publishDirectory 'HopFolder.exe'
     $metadata = Read-SingleFileRuntime $exePath
     Assert-BundleRuntime $metadata $target
     Assert-PackNotices $appAssets $target (Join-Path $PSScriptRoot 'licenses')
@@ -287,8 +287,8 @@ try {
     if ($steps.testPublish -ne 0) { throw "SC test publish failed: $($steps.testPublish); see tests-publish.log" }
     $testPacks = Assert-RuntimePacks $testAssets $target
     $testMetadata = @{
-        RuntimeConfig = Get-Content -LiteralPath (Join-Path $testsDirectory 'KlasorGecis.Tests.runtimeconfig.json') -Raw | ConvertFrom-Json
-        Deps = Get-Content -LiteralPath (Join-Path $testsDirectory 'KlasorGecis.Tests.deps.json') -Raw | ConvertFrom-Json
+        RuntimeConfig = Get-Content -LiteralPath (Join-Path $testsDirectory 'HopFolder.Tests.runtimeconfig.json') -Raw | ConvertFrom-Json
+        Deps = Get-Content -LiteralPath (Join-Path $testsDirectory 'HopFolder.Tests.deps.json') -Raw | ConvertFrom-Json
     }
     Assert-BundleRuntime $testMetadata $target
     Assert-PackNotices $testAssets $target (Join-Path $PSScriptRoot 'licenses')
@@ -297,10 +297,10 @@ try {
     & (Join-Path $PSScriptRoot 'tests\ChecksumTests.ps1') *> (Join-Path $runRoot 'checksum-tests.log')
     $steps.checksums = $LASTEXITCODE
     if ($steps.checksums -ne 0) { throw 'Checksum/guard regressions failed; see checksum-tests.log.' }
-    if ($env:KLASORGECIS_TEST_GROUPS) { throw 'KLASORGECIS_TEST_GROUPS must not be set for a build; every test group has to run.' }
-    $env:KLASORGECIS_EXPECT_RUNTIME = $target
+    if ($env:HOPFOLDER_TEST_GROUPS) { throw 'HOPFOLDER_TEST_GROUPS must not be set for a build; every test group has to run.' }
+    $env:HOPFOLDER_EXPECT_RUNTIME = $target
     $stdoutPath = Join-Path $runRoot 'tests.stdout.txt'; $stderrPath = Join-Path $runRoot 'tests.stderr.txt'
-    $test = Start-Process -FilePath (Join-Path $testsDirectory 'KlasorGecis.Tests.exe') -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+    $test = Start-Process -FilePath (Join-Path $testsDirectory 'HopFolder.Tests.exe') -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
     $steps.tests = $test.ExitCode
     $stdout = [IO.File]::ReadAllText($stdoutPath); $stderr = [IO.File]::ReadAllText($stderrPath)
     $passed = Assert-SCTestResult $steps.tests $stdout $stderr $target
@@ -327,7 +327,7 @@ try {
     throw
 }
 finally {
-    [Environment]::SetEnvironmentVariable('KLASORGECIS_EXPECT_RUNTIME', $oldExpected, 'Process')
+    [Environment]::SetEnvironmentVariable('HOPFOLDER_EXPECT_RUNTIME', $oldExpected, 'Process')
     $env:TEMP = $oldTemp; $env:TMP = $oldTmp
     Pop-Location
 }

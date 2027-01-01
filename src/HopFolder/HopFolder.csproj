@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <AssemblyName>HopFolder</AssemblyName>
+    <RootNamespace>HopFolder</RootNamespace>
+    <Version>0.7.0</Version>
+    <Description>Jump to your open folder in any Open or Save window</Description>
+    <PublishTrimmed>false</PublishTrimmed>
+    <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Translations.json" />
+    <InternalsVisibleTo Include="HopFolder.Tests" />
+  </ItemGroup>
+</Project>

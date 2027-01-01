@@ -1,0 +1,1002 @@
+{
+  "Windows ile başlat": {
+    "en": "Start with Windows",
+    "zh-CN": "随 Windows 启动",
+    "hi": "Windows के साथ शुरू करें",
+    "es": "Iniciar con Windows",
+    "ar": "التشغيل مع Windows",
+    "tr": "Windows ile başlat"
+  },
+  "Yönetici modu etkin": {
+    "en": "Administrator mode enabled",
+    "zh-CN": "管理员模式已启用",
+    "hi": "व्यवस्थापक मोड सक्रिय",
+    "es": "Modo de administrador activo",
+    "ar": "وضع المسؤول مفعّل",
+    "tr": "Yönetici modu etkin"
+  },
+  "Yönetici olarak yeniden başlat": {
+    "en": "Restart as administrator",
+    "zh-CN": "以管理员身份重新启动",
+    "hi": "व्यवस्थापक के रूप में पुनः शुरू करें",
+    "es": "Reiniciar como administrador",
+    "ar": "إعادة التشغيل كمسؤول",
+    "tr": "Yönetici olarak yeniden başlat"
+  },
+  "Tanılama kaydını aç": {
+    "en": "Open diagnostic log",
+    "zh-CN": "打开诊断日志",
+    "hi": "निदान लॉग खोलें",
+    "es": "Abrir registro de diagnóstico",
+    "ar": "فتح سجل التشخيص",
+    "tr": "Tanılama kaydını aç"
+  },
+  "Çıkış": {
+    "en": "Exit",
+    "zh-CN": "退出",
+    "hi": "बाहर निकलें",
+    "es": "Salir",
+    "ar": "خروج",
+    "tr": "Çıkış"
+  },
+  "Son klasörleri hatırla": {
+    "en": "Remember recent folders",
+    "zh-CN": "记住最近的文件夹",
+    "hi": "हाल के फ़ोल्डर याद रखें",
+    "es": "Recordar carpetas recientes",
+    "ar": "تذكّر المجلدات الأخيرة",
+    "tr": "Son klasörleri hatırla"
+  },
+  "Ayarlar…": {
+    "en": "Settings…",
+    "zh-CN": "设置…",
+    "hi": "सेटिंग्स…",
+    "es": "Configuración…",
+    "ar": "الإعدادات…",
+    "tr": "Ayarlar…"
+  },
+  "Explorer'da bir klasör açın. Aç / Kaydet penceresindeki klasör satırının ilk düğmesine tıklayın veya ": {
+    "en": "Open a folder in Explorer. Click the first button of the folder bar in an Open / Save dialog or use ",
+    "zh-CN": "在资源管理器中打开文件夹。在打开或保存对话框中点击文件夹栏的第一个按钮，或使用 ",
+    "hi": "Explorer में फ़ोल्डर खोलें। खोलें / सहेजें विंडो में फ़ोल्डर पट्टी के पहले बटन पर क्लिक करें या ",
+    "es": "Abra una carpeta en el Explorador. Pulse el primer botón de la barra de carpetas en Abrir / Guardar o use ",
+    "ar": "افتح مجلدًا في المستكشف. انقر على الزر الأول في شريط المجلد في نافذة فتح أو حفظ، أو استخدم ",
+    "tr": "Explorer'da bir klasör açın. Aç / Kaydet penceresindeki klasör satırının ilk düğmesine tıklayın veya "
+  },
+  " kullanın.": {
+    "en": ".",
+    "zh-CN": "。",
+    "hi": " का उपयोग करें।",
+    "es": ".",
+    "ar": ".",
+    "tr": " kullanın."
+  },
+  "Pencere geçişleri izlenemedi; elle geçiş kullanılabilir.": {
+    "en": "Window changes could not be monitored; manual switching is available.",
+    "zh-CN": "无法监测窗口切换；仍可手动切换。",
+    "hi": "विंडो बदलावों की निगरानी नहीं हो सकी; मैन्युअल बदलाव उपलब्ध है।",
+    "es": "No se pudieron supervisar los cambios de ventana; puede cambiar manualmente.",
+    "ar": "تعذّرت مراقبة تبديل النوافذ؛ التبديل اليدوي متاح.",
+    "tr": "Pencere geçişleri izlenemedi; elle geçiş kullanılabilir."
+  },
+  "Açık bir Explorer klasörü seçilemedi.": {
+    "en": "No open Explorer folder could be selected.",
+    "zh-CN": "无法选择打开的资源管理器文件夹。",
+    "hi": "कोई खुला Explorer फ़ोल्डर नहीं चुना जा सका।",
+    "es": "No se pudo seleccionar una carpeta abierta del Explorador.",
+    "ar": "تعذّر اختيار مجلد مفتوح في المستكشف.",
+    "tr": "Açık bir Explorer klasörü seçilemedi."
+  },
+  "Explorer yanıt vermiyor. Devam ederse HopFolder'ı yeniden başlatın.": {
+    "en": "Explorer is not responding. Restart HopFolder if this continues.",
+    "zh-CN": "资源管理器无响应。如果持续如此，请重新启动 HopFolder。",
+    "hi": "Explorer प्रतिसाद नहीं दे रहा। समस्या बनी रहे तो HopFolder पुनः शुरू करें।",
+    "es": "El Explorador no responde. Reinicie HopFolder si continúa.",
+    "ar": "المستكشف لا يستجيب. أعد تشغيل HopFolder إذا استمرت المشكلة.",
+    "tr": "Explorer yanıt vermiyor. Devam ederse HopFolder'ı yeniden başlatın."
+  },
+  "Explorer klasörleri okunamadı. HopFolder'ı yeniden başlatın.": {
+    "en": "Explorer folders could not be read. Restart HopFolder.",
+    "zh-CN": "无法读取资源管理器文件夹。请重新启动 HopFolder。",
+    "hi": "Explorer फ़ोल्डर पढ़े नहीं जा सके। HopFolder पुनः शुरू करें।",
+    "es": "No se pudieron leer las carpetas del Explorador. Reinicie HopFolder.",
+    "ar": "تعذّرت قراءة مجلدات المستكشف. أعد تشغيل HopFolder.",
+    "tr": "Explorer klasörleri okunamadı. HopFolder'ı yeniden başlatın."
+  },
+  "Klasöre geçiliyor…": {
+    "en": "Switching folder…",
+    "zh-CN": "正在切换文件夹…",
+    "hi": "फ़ोल्डर बदला जा रहा है…",
+    "es": "Cambiando de carpeta…",
+    "ar": "جارٍ تبديل المجلد…",
+    "tr": "Klasöre geçiliyor…"
+  },
+  "Kayıtlı klasöre erişilemiyor; geçiş yapılmadı.": {
+    "en": "The saved folder is unavailable; no switch was made.",
+    "zh-CN": "保存的文件夹不可用；未切换。",
+    "hi": "सहेजा हुआ फ़ोल्डर उपलब्ध नहीं है; बदलाव नहीं हुआ।",
+    "es": "La carpeta guardada no está disponible; no se realizó el cambio.",
+    "ar": "المجلد المحفوظ غير متاح؛ لم يتم التبديل.",
+    "tr": "Kayıtlı klasöre erişilemiyor; geçiş yapılmadı."
+  },
+  "Kaynak klasör değişti veya kapandı; tekrar seçin.": {
+    "en": "The source folder changed or closed; select it again.",
+    "zh-CN": "源文件夹已更改或关闭；请重新选择。",
+    "hi": "स्रोत फ़ोल्डर बदल गया या बंद हो गया; फिर चुनें।",
+    "es": "La carpeta de origen cambió o se cerró; selecciónela de nuevo.",
+    "ar": "تغيّر المجلد المصدر أو أُغلق؛ اختره مجددًا.",
+    "tr": "Kaynak klasör değişti veya kapandı; tekrar seçin."
+  },
+  "Bu konum erişilebilir bir klasör değil; geçiş yapılmadı.": {
+    "en": "This location is not an accessible folder; no switch was made.",
+    "zh-CN": "此位置不是可访问的文件夹；未切换。",
+    "hi": "यह स्थान पहुँच योग्य फ़ोल्डर नहीं है; बदलाव नहीं हुआ।",
+    "es": "Esta ubicación no es una carpeta accesible; no se realizó el cambio.",
+    "ar": "هذا الموقع ليس مجلدًا يمكن الوصول إليه؛ لم يتم التبديل.",
+    "tr": "Bu konum erişilebilir bir klasör değil; geçiş yapılmadı."
+  },
+  "Önceki konum hâlâ yanıt vermiyor; biraz sonra tekrar deneyin.": {
+    "en": "The previous location is still not responding; try again shortly.",
+    "zh-CN": "上一个位置仍没有响应；请稍后重试。",
+    "hi": "पिछला स्थान अब भी जवाब नहीं दे रहा; थोड़ी देर बाद फिर कोशिश करें।",
+    "es": "La ubicación anterior sigue sin responder; inténtelo de nuevo en breve.",
+    "ar": "الموقع السابق لا يزال لا يستجيب؛ حاول مرة أخرى بعد قليل.",
+    "tr": "Önceki konum hâlâ yanıt vermiyor; biraz sonra tekrar deneyin."
+  },
+  "Kaynak veya dosya penceresi değişti; tekrar deneyin.": {
+    "en": "The source or file dialog changed; try again.",
+    "zh-CN": "源或文件对话框已更改；请重试。",
+    "hi": "स्रोत या फ़ाइल विंडो बदल गई; फिर कोशिश करें।",
+    "es": "El origen o el diálogo de archivos cambió; inténtelo de nuevo.",
+    "ar": "تغيّر المصدر أو نافذة الملفات؛ حاول مجددًا.",
+    "tr": "Kaynak veya dosya penceresi değişti; tekrar deneyin."
+  },
+  "Klasöre geçildi; geçmiş kaydedilemedi.": {
+    "en": "Folder switched; history could not be saved.",
+    "zh-CN": "文件夹已切换；无法保存历史记录。",
+    "hi": "फ़ोल्डर बदल गया; इतिहास सहेजा नहीं जा सका।",
+    "es": "Carpeta cambiada; no se pudo guardar el historial.",
+    "ar": "تم تبديل المجلد؛ تعذّر حفظ السجل.",
+    "tr": "Klasöre geçildi; geçmiş kaydedilemedi."
+  },
+  "Explorer yanıt vermiyor; geçiş yapılmadı.": {
+    "en": "Explorer is not responding; no switch was made.",
+    "zh-CN": "资源管理器无响应；未切换。",
+    "hi": "Explorer प्रतिसाद नहीं दे रहा; बदलाव नहीं हुआ।",
+    "es": "El Explorador no responde; no se realizó el cambio.",
+    "ar": "المستكشف لا يستجيب؛ لم يتم التبديل.",
+    "tr": "Explorer yanıt vermiyor; geçiş yapılmadı."
+  },
+  "Geçiş tamamlanamadı; tekrar deneyin.": {
+    "en": "The switch could not be completed; try again.",
+    "zh-CN": "无法完成切换；请重试。",
+    "hi": "बदलाव पूरा नहीं हो सका; फिर कोशिश करें।",
+    "es": "No se pudo completar el cambio; inténtelo de nuevo.",
+    "ar": "تعذّر إكمال التبديل؛ حاول مجددًا.",
+    "tr": "Geçiş tamamlanamadı; tekrar deneyin."
+  },
+  "Yönetici süreci açılamadı.": {
+    "en": "The administrator process could not be started.",
+    "zh-CN": "无法启动管理员进程。",
+    "hi": "व्यवस्थापक प्रक्रिया शुरू नहीं हो सकी।",
+    "es": "No se pudo iniciar el proceso de administrador.",
+    "ar": "تعذّر بدء عملية المسؤول.",
+    "tr": "Yönetici süreci açılamadı."
+  },
+  "Yönetici moduna geçilemedi: ": {
+    "en": "Could not enter administrator mode: ",
+    "zh-CN": "无法进入管理员模式：",
+    "hi": "व्यवस्थापक मोड शुरू नहीं हो सका: ",
+    "es": "No se pudo activar el modo de administrador: ",
+    "ar": "تعذّر تفعيل وضع المسؤول: ",
+    "tr": "Yönetici moduna geçilemedi: "
+  },
+  "Windows başlangıç ayarı kaydedilemedi; önceki durumu kontrol edin.": {
+    "en": "The Windows startup setting could not be saved; check the previous state.",
+    "zh-CN": "无法保存 Windows 启动设置；请检查原有状态。",
+    "hi": "Windows स्टार्टअप सेटिंग सहेजी नहीं जा सकी; पिछली स्थिति जाँचें।",
+    "es": "No se pudo guardar el inicio con Windows; compruebe el estado anterior.",
+    "ar": "تعذّر حفظ إعداد التشغيل مع Windows؛ تحقق من الحالة السابقة.",
+    "tr": "Windows başlangıç ayarı kaydedilemedi; önceki durumu kontrol edin."
+  },
+  "Geçiş iptal edildi.": {
+    "en": "Switch canceled.",
+    "zh-CN": "切换已取消。",
+    "hi": "बदलाव रद्द कर दिया गया।",
+    "es": "Cambio cancelado.",
+    "ar": "أُلغي التبديل.",
+    "tr": "Geçiş iptal edildi."
+  },
+  "Bu konum bir dosya sistemi klasörü değil.": {
+    "en": "This location is not a file system folder.",
+    "zh-CN": "此位置不是文件系统文件夹。",
+    "hi": "यह स्थान फ़ाइल सिस्टम फ़ोल्डर नहीं है।",
+    "es": "Esta ubicación no es una carpeta del sistema de archivos.",
+    "ar": "هذا الموقع ليس مجلدًا في نظام الملفات.",
+    "tr": "Bu konum bir dosya sistemi klasörü değil."
+  },
+  "Dosya penceresi artık etkin değil.": {
+    "en": "The file dialog is no longer active.",
+    "zh-CN": "文件对话框已不再处于活动状态。",
+    "hi": "फ़ाइल विंडो अब सक्रिय नहीं है।",
+    "es": "El diálogo de archivos ya no está activo.",
+    "ar": "نافذة الملفات لم تعد نشطة.",
+    "tr": "Dosya penceresi artık etkin değil."
+  },
+  "Zaten bu klasördesiniz.": {
+    "en": "You are already in this folder.",
+    "zh-CN": "您已在此文件夹中。",
+    "hi": "आप पहले से इस फ़ोल्डर में हैं।",
+    "es": "Ya está en esta carpeta.",
+    "ar": "أنت في هذا المجلد بالفعل.",
+    "tr": "Zaten bu klasördesiniz."
+  },
+  "Dosya adı doğrulanamadı; geçiş yapılmadı.": {
+    "en": "The file name could not be verified; no switch was made.",
+    "zh-CN": "无法验证文件名；未切换。",
+    "hi": "फ़ाइल नाम सत्यापित नहीं हो सका; बदलाव नहीं हुआ।",
+    "es": "No se pudo verificar el nombre de archivo; no se realizó el cambio.",
+    "ar": "تعذّر التحقق من اسم الملف؛ لم يتم التبديل.",
+    "tr": "Dosya adı doğrulanamadı; geçiş yapılmadı."
+  },
+  "Kısayol tuşlarını bırakıp tekrar deneyin.": {
+    "en": "Release the shortcut keys and try again.",
+    "zh-CN": "请松开快捷键后重试。",
+    "hi": "शॉर्टकट कुंजियाँ छोड़ें और फिर कोशिश करें।",
+    "es": "Suelte las teclas del atajo e inténtelo de nuevo.",
+    "ar": "حرّر مفاتيح الاختصار وحاول مجددًا.",
+    "tr": "Kısayol tuşlarını bırakıp tekrar deneyin."
+  },
+  "Yeni kullanıcı hareketi izlenemedi; geçiş yapılmadı.": {
+    "en": "New user activity could not be monitored; no switch was made.",
+    "zh-CN": "无法监测新的用户操作；未切换。",
+    "hi": "नई उपयोगकर्ता गतिविधि की निगरानी नहीं हो सकी; बदलाव नहीं हुआ।",
+    "es": "No se pudo supervisar la actividad del usuario; no se realizó el cambio.",
+    "ar": "تعذّرت مراقبة نشاط المستخدم الجديد؛ لم يتم التبديل.",
+    "tr": "Yeni kullanıcı hareketi izlenemedi; geçiş yapılmadı."
+  },
+  "Dosya penceresinde yeni bir etkileşim var; geçiş durduruldu.": {
+    "en": "New interaction in the file dialog; switching stopped.",
+    "zh-CN": "文件对话框中有新操作；切换已停止。",
+    "hi": "फ़ाइल विंडो में नई गतिविधि हुई; बदलाव रोक दिया गया।",
+    "es": "Hay una nueva interacción en el diálogo; se detuvo el cambio.",
+    "ar": "حدث تفاعل جديد في نافذة الملفات؛ توقف التبديل.",
+    "tr": "Dosya penceresinde yeni bir etkileşim var; geçiş durduruldu."
+  },
+  "Windows bu pencereye klavye erişimi vermedi.": {
+    "en": "Windows did not allow keyboard access to this window.",
+    "zh-CN": "Windows 不允许向此窗口发送键盘输入。",
+    "hi": "Windows ने इस विंडो में कीबोर्ड पहुँच की अनुमति नहीं दी।",
+    "es": "Windows no permitió el acceso del teclado a esta ventana.",
+    "ar": "لم يسمح Windows بوصول لوحة المفاتيح إلى هذه النافذة.",
+    "tr": "Windows bu pencereye klavye erişimi vermedi."
+  },
+  "Bu pencerenin adres alanına erişilemedi.": {
+    "en": "The address field of this window could not be accessed.",
+    "zh-CN": "无法访问此窗口的地址栏。",
+    "hi": "इस विंडो के पता फ़ील्ड तक पहुँच नहीं मिली।",
+    "es": "No se pudo acceder al campo de dirección de esta ventana.",
+    "ar": "تعذّر الوصول إلى حقل العنوان في هذه النافذة.",
+    "tr": "Bu pencerenin adres alanına erişilemedi."
+  },
+  "Yeni bir kullanıcı hareketi algılandı; geçiş durduruldu.": {
+    "en": "New user activity detected; switching stopped.",
+    "zh-CN": "检测到新的用户操作；切换已停止。",
+    "hi": "नई उपयोगकर्ता गतिविधि मिली; बदलाव रोक दिया गया।",
+    "es": "Se detectó actividad del usuario; se detuvo el cambio.",
+    "ar": "تم اكتشاف نشاط جديد للمستخدم؛ توقف التبديل.",
+    "tr": "Yeni bir kullanıcı hareketi algılandı; geçiş durduruldu."
+  },
+  "Odak değişti; geçiş durduruldu.": {
+    "en": "Focus changed; switching stopped.",
+    "zh-CN": "焦点已更改；切换已停止。",
+    "hi": "फ़ोकस बदल गया; बदलाव रोक दिया गया।",
+    "es": "El foco cambió; se detuvo el cambio.",
+    "ar": "تغيّر التركيز؛ توقف التبديل.",
+    "tr": "Odak değişti; geçiş durduruldu."
+  },
+  "Klasör yolu adres alanına yazılamadı.": {
+    "en": "The folder path could not be entered in the address field.",
+    "zh-CN": "无法在地址栏中输入文件夹路径。",
+    "hi": "पता फ़ील्ड में फ़ोल्डर पथ नहीं लिखा जा सका।",
+    "es": "No se pudo escribir la ruta de carpeta en el campo de dirección.",
+    "ar": "تعذّرت كتابة مسار المجلد في حقل العنوان.",
+    "tr": "Klasör yolu adres alanına yazılamadı."
+  },
+  "Adres alanındaki yol doğrulanamadı.": {
+    "en": "The path in the address field could not be verified.",
+    "zh-CN": "无法验证地址栏中的路径。",
+    "hi": "पता फ़ील्ड का पथ सत्यापित नहीं हो सका।",
+    "es": "No se pudo verificar la ruta en el campo de dirección.",
+    "ar": "تعذّر التحقق من المسار في حقل العنوان.",
+    "tr": "Adres alanındaki yol doğrulanamadı."
+  },
+  "Windows klasör geçişine izin vermedi.": {
+    "en": "Windows did not allow the folder switch.",
+    "zh-CN": "Windows 不允许切换文件夹。",
+    "hi": "Windows ने फ़ोल्डर बदलने की अनुमति नहीं दी।",
+    "es": "Windows no permitió el cambio de carpeta.",
+    "ar": "لم يسمح Windows بتبديل المجلد.",
+    "tr": "Windows klasör geçişine izin vermedi."
+  },
+  "Klasör geçişi doğrulanamadı. Konumu kontrol edin.": {
+    "en": "The folder switch could not be verified. Check the location.",
+    "zh-CN": "无法验证文件夹切换。请检查位置。",
+    "hi": "फ़ोल्डर बदलाव सत्यापित नहीं हो सका। स्थान जाँचें।",
+    "es": "No se pudo verificar el cambio de carpeta. Compruebe la ubicación.",
+    "ar": "تعذّر التحقق من تبديل المجلد. تحقق من الموقع.",
+    "tr": "Klasör geçişi doğrulanamadı. Konumu kontrol edin."
+  },
+  "Dosya adı veya dosya türü değişti; kontrol edin.": {
+    "en": "The file name or file type changed; check it.",
+    "zh-CN": "文件名或文件类型已更改；请检查。",
+    "hi": "फ़ाइल नाम या प्रकार बदल गया; जाँचें।",
+    "es": "El nombre o tipo de archivo cambió; compruébelo.",
+    "ar": "تغيّر اسم الملف أو نوعه؛ تحقق منه.",
+    "tr": "Dosya adı veya dosya türü değişti; kontrol edin."
+  },
+  "Klasöre geçildi; yeni etkileşime müdahale edilmedi.": {
+    "en": "Folder switched; new interaction was left untouched.",
+    "zh-CN": "文件夹已切换；新的操作未受干扰。",
+    "hi": "फ़ोल्डर बदल गया; नई गतिविधि को नहीं बदला गया।",
+    "es": "Carpeta cambiada; no se alteró la nueva interacción.",
+    "ar": "تم تبديل المجلد دون التدخل في التفاعل الجديد.",
+    "tr": "Klasöre geçildi; yeni etkileşime müdahale edilmedi."
+  },
+  "Klasöre geçildi.": {
+    "en": "Folder switched.",
+    "zh-CN": "文件夹已切换。",
+    "hi": "फ़ोल्डर बदल गया।",
+    "es": "Carpeta cambiada.",
+    "ar": "تم تبديل المجلد.",
+    "tr": "Klasöre geçildi."
+  },
+  "Geçiş tamamlanmadı; pencere yönetici yetkisiyle açık olabilir.": {
+    "en": "The switch was not completed; the window may be running as administrator.",
+    "zh-CN": "未完成切换；该窗口可能正以管理员身份运行。",
+    "hi": "बदलाव पूरा नहीं हुआ; विंडो व्यवस्थापक के रूप में चल रही हो सकती है।",
+    "es": "No se completó el cambio; la ventana puede estar abierta como administrador.",
+    "ar": "لم يكتمل التبديل؛ قد تكون النافذة مفتوحة بصلاحيات المسؤول.",
+    "tr": "Geçiş tamamlanmadı; pencere yönetici yetkisiyle açık olabilir."
+  },
+  "Explorer okuyucusu kullanılamıyor; programı yeniden başlatın.": {
+    "en": "Explorer reader unavailable; restart the program.",
+    "zh-CN": "资源管理器读取器不可用；请重新启动程序。",
+    "hi": "Explorer रीडर उपलब्ध नहीं है; प्रोग्राम पुनः शुरू करें।",
+    "es": "Lector del Explorador no disponible; reinicie el programa.",
+    "ar": "قارئ المستكشف غير متاح؛ أعد تشغيل البرنامج.",
+    "tr": "Explorer okuyucusu kullanılamıyor; programı yeniden başlatın."
+  },
+  "Explorer yanıt vermiyor.": {
+    "en": "Explorer is not responding.",
+    "zh-CN": "资源管理器无响应。",
+    "hi": "Explorer प्रतिसाद नहीं दे रहा।",
+    "es": "El Explorador no responde.",
+    "ar": "المستكشف لا يستجيب.",
+    "tr": "Explorer yanıt vermiyor."
+  },
+  "Explorer okuyucusuna erişilemiyor.": {
+    "en": "The Explorer reader could not be accessed.",
+    "zh-CN": "无法访问资源管理器读取器。",
+    "hi": "Explorer रीडर तक पहुँच नहीं मिली।",
+    "es": "No se pudo acceder al lector del Explorador.",
+    "ar": "تعذّر الوصول إلى قارئ المستكشف.",
+    "tr": "Explorer okuyucusuna erişilemiyor."
+  },
+  "Windows Shell kullanılamıyor.": {
+    "en": "Windows Shell is unavailable.",
+    "zh-CN": "Windows Shell 不可用。",
+    "hi": "Windows Shell उपलब्ध नहीं है।",
+    "es": "Windows Shell no está disponible.",
+    "ar": "Windows Shell غير متاح.",
+    "tr": "Windows Shell kullanılamıyor."
+  },
+  "Explorer pencereleri okunamadı.": {
+    "en": "Explorer windows could not be read.",
+    "zh-CN": "无法读取资源管理器窗口。",
+    "hi": "Explorer विंडो पढ़ी नहीं जा सकीं।",
+    "es": "No se pudieron leer las ventanas del Explorador.",
+    "ar": "تعذّرت قراءة نوافذ المستكشف.",
+    "tr": "Explorer pencereleri okunamadı."
+  },
+  "Explorer pencere listesi güvenilir biçimde okunamadı.": {
+    "en": "The Explorer window list could not be read reliably.",
+    "zh-CN": "无法可靠地读取资源管理器窗口列表。",
+    "hi": "Explorer विंडो सूची विश्वसनीय रूप से नहीं पढ़ी जा सकी।",
+    "es": "No se pudo leer la lista de ventanas del Explorador de forma fiable.",
+    "ar": "تعذّرت قراءة قائمة نوافذ المستكشف بشكل موثوق.",
+    "tr": "Explorer pencere listesi güvenilir biçimde okunamadı."
+  },
+  "Explorer taraması zaman aşımına uğradı.": {
+    "en": "Explorer scan timed out.",
+    "zh-CN": "资源管理器扫描超时。",
+    "hi": "Explorer स्कैन का समय समाप्त हो गया।",
+    "es": "Se agotó el tiempo de exploración.",
+    "ar": "انتهت مهلة فحص المستكشف.",
+    "tr": "Explorer taraması zaman aşımına uğradı."
+  },
+  "Explorer klasörlerine erişilemedi.": {
+    "en": "Explorer folders could not be accessed.",
+    "zh-CN": "无法访问资源管理器文件夹。",
+    "hi": "Explorer फ़ोल्डरों तक पहुँच नहीं मिली।",
+    "es": "No se pudo acceder a las carpetas del Explorador.",
+    "ar": "تعذّر الوصول إلى مجلدات المستكشف.",
+    "tr": "Explorer klasörlerine erişilemedi."
+  },
+  "Klasöre git": {
+    "en": "Go to folder",
+    "zh-CN": "转到文件夹",
+    "hi": "फ़ोल्डर में जाएँ",
+    "es": "Ir a la carpeta",
+    "ar": "الانتقال إلى المجلد",
+    "tr": "Klasöre git"
+  },
+  "Açık, favori ve son klasörler": {
+    "en": "Open, favorite and recent folders",
+    "zh-CN": "打开的、收藏的和最近的文件夹",
+    "hi": "खुले, पसंदीदा और हाल के फ़ोल्डर",
+    "es": "Carpetas abiertas, favoritas y recientes",
+    "ar": "المجلدات المفتوحة والمفضلة والأخيرة",
+    "tr": "Açık, favori ve son klasörler"
+  },
+  "Klasörleri göster": {
+    "en": "Show folders",
+    "zh-CN": "显示文件夹",
+    "hi": "फ़ोल्डर दिखाएँ",
+    "es": "Mostrar carpetas",
+    "ar": "عرض المجلدات",
+    "tr": "Klasörleri göster"
+  },
+  "Açık klasörler, favoriler ve son klasörler": {
+    "en": "Open folders, favorites and recent folders",
+    "zh-CN": "打开的文件夹、收藏夹和最近的文件夹",
+    "hi": "खुले फ़ोल्डर, पसंदीदा और हाल के फ़ोल्डर",
+    "es": "Carpetas abiertas, favoritas y recientes",
+    "ar": "المجلدات المفتوحة والمفضلة والأخيرة",
+    "tr": "Açık klasörler, favoriler ve son klasörler"
+  },
+  "Favoriler": {
+    "en": "Favorites",
+    "zh-CN": "收藏夹",
+    "hi": "पसंदीदा",
+    "es": "Favoritas",
+    "ar": "المفضلة",
+    "tr": "Favoriler"
+  },
+  "Son klasörler": {
+    "en": "Recent folders",
+    "zh-CN": "最近的文件夹",
+    "hi": "हाल के फ़ोल्डर",
+    "es": "Carpetas recientes",
+    "ar": "المجلدات الأخيرة",
+    "tr": "Son klasörler"
+  },
+  "Favoriden kaldır": {
+    "en": "Remove from favorites",
+    "zh-CN": "从收藏夹移除",
+    "hi": "पसंदीदा से हटाएँ",
+    "es": "Quitar de favoritas",
+    "ar": "إزالة من المفضلة",
+    "tr": "Favoriden kaldır"
+  },
+  "Klasör ayarları okunamadı veya sürümü desteklenmiyor; mevcut dosya korunuyor.": {
+    "en": "Folder settings could not be read or their version is unsupported; the existing file is preserved.",
+    "zh-CN": "无法读取文件夹设置或版本不受支持；原文件已保留。",
+    "hi": "फ़ोल्डर सेटिंग्स पढ़ी नहीं जा सकीं या संस्करण समर्थित नहीं है; मौजूदा फ़ाइल सुरक्षित है।",
+    "es": "No se pudieron leer los ajustes de carpetas o su versión no es compatible; se conserva el archivo.",
+    "ar": "تعذّرت قراءة إعدادات المجلدات أو أن إصدارها غير مدعوم؛ تم الحفاظ على الملف الحالي.",
+    "tr": "Klasör ayarları okunamadı veya sürümü desteklenmiyor; mevcut dosya korunuyor."
+  },
+  "Bu konum bir klasör yolu değil.": {
+    "en": "This location is not a folder path.",
+    "zh-CN": "此位置不是文件夹路径。",
+    "hi": "यह स्थान फ़ोल्डर पथ नहीं है।",
+    "es": "Esta ubicación no es una ruta de carpeta.",
+    "ar": "هذا الموقع ليس مسار مجلد.",
+    "tr": "Bu konum bir klasör yolu değil."
+  },
+  "Klasör ayarları kayıt sırasında dışarıdan değişti; dışarıdan yazılan sürüm geri yüklendi. Yeniden başlatıp kontrol edin. Çakışma kopyaları varsa aynı profil dizininde korunur.": {
+    "en": "Settings changed externally during saving; the external version was restored. Restart and check. Any conflict copies remain in the same profile folder.",
+    "zh-CN": "设置在保存时被外部修改；外部版本已恢复。请重新启动并检查。冲突副本保留在同一配置文件夹中。",
+    "hi": "सहेजते समय सेटिंग्स बाहर से बदली गईं; बाहरी संस्करण बहाल किया गया। पुनः शुरू करके जाँचें। टकराव की प्रतियाँ उसी प्रोफ़ाइल फ़ोल्डर में सुरक्षित हैं।",
+    "es": "Los ajustes cambiaron externamente al guardar; se restauró la versión externa. Reinicie y compruebe. Las copias de conflicto se conservan en la misma carpeta de perfil.",
+    "ar": "تغيّرت الإعدادات خارجيًا أثناء الحفظ؛ تمت استعادة النسخة الخارجية. أعد التشغيل وتحقق. تُحفظ نسخ التعارض في مجلد الملف الشخصي نفسه.",
+    "tr": "Klasör ayarları kayıt sırasında dışarıdan değişti; dışarıdan yazılan sürüm geri yüklendi. Yeniden başlatıp kontrol edin. Çakışma kopyaları varsa aynı profil dizininde korunur."
+  },
+  "Klasör ayarları kaydedilemedi veya dosya dışarıdan değişti; önceki durum korunuyor.": {
+    "en": "Settings could not be saved or changed externally; the previous state is preserved.",
+    "zh-CN": "无法保存设置或设置已被外部修改；原有状态已保留。",
+    "hi": "सेटिंग्स सहेजी नहीं जा सकीं या बाहर से बदली गईं; पिछली स्थिति सुरक्षित है।",
+    "es": "No se pudieron guardar los ajustes o cambiaron externamente; se conserva el estado anterior.",
+    "ar": "تعذّر حفظ الإعدادات أو تغيّرت خارجيًا؛ تم الحفاظ على الحالة السابقة.",
+    "tr": "Klasör ayarları kaydedilemedi veya dosya dışarıdan değişti; önceki durum korunuyor."
+  },
+  "Geçersiz seçenek. Profil için --profile-dir ve tam bir klasör yolu kullanın.": {
+    "en": "Invalid option. Use --profile-dir followed by an absolute folder path.",
+    "zh-CN": "选项无效。请在 --profile-dir 后指定完整文件夹路径。",
+    "hi": "अमान्य विकल्प। --profile-dir के बाद पूरा फ़ोल्डर पथ दें।",
+    "es": "Opción no válida. Use --profile-dir seguido de una ruta absoluta.",
+    "ar": "خيار غير صالح. استخدم --profile-dir متبوعًا بمسار مجلد كامل.",
+    "tr": "Geçersiz seçenek. Profil için --profile-dir ve tam bir klasör yolu kullanın."
+  },
+  "Seçilen profile yazılamıyor; başka bir profile geçilmedi.": {
+    "en": "Cannot write to the selected profile; no other profile was used.",
+    "zh-CN": "无法写入所选配置文件夹；未改用其他配置。",
+    "hi": "चुनी गई प्रोफ़ाइल में लिखा नहीं जा सकता; दूसरी प्रोफ़ाइल का उपयोग नहीं हुआ।",
+    "es": "No se puede escribir en el perfil elegido; no se usó otro perfil.",
+    "ar": "تعذّرت الكتابة إلى الملف الشخصي المختار؛ لم يُستخدم ملف آخر.",
+    "tr": "Seçilen profile yazılamıyor; başka bir profile geçilmedi."
+  },
+  "HopFolder zaten çalışıyor. Bildirim alanındaki klasör simgesini kullanabilirsiniz.": {
+    "en": "HopFolder is already running. Use the folder icon in the notification area.",
+    "zh-CN": "HopFolder 已在运行。请使用通知区域的文件夹图标。",
+    "hi": "HopFolder पहले से चल रहा है। सूचना क्षेत्र के फ़ोल्डर आइकन का उपयोग करें।",
+    "es": "HopFolder ya está ejecutándose. Use el icono de carpeta del área de notificación.",
+    "ar": "HopFolder يعمل بالفعل. استخدم رمز المجلد في منطقة الإعلام.",
+    "tr": "HopFolder zaten çalışıyor. Bildirim alanındaki klasör simgesini kullanabilirsiniz."
+  },
+  "Kısayol": {
+    "en": "Shortcut",
+    "zh-CN": "快捷键",
+    "hi": "शॉर्टकट",
+    "es": "Atajo",
+    "ar": "الاختصار",
+    "tr": "Kısayol"
+  },
+  "Geçiş satırını göster": {
+    "en": "Show the folder bar",
+    "zh-CN": "显示文件夹栏",
+    "hi": "फ़ोल्डर पट्टी दिखाएँ",
+    "es": "Mostrar barra de carpetas",
+    "ar": "إظهار شريط المجلد",
+    "tr": "Geçiş satırını göster"
+  },
+  "Geçerli kısayol": {
+    "en": "Current shortcut",
+    "zh-CN": "当前快捷键",
+    "hi": "वर्तमान शॉर्टकट",
+    "es": "Atajo actual",
+    "ar": "الاختصار الحالي",
+    "tr": "Geçerli kısayol"
+  },
+  "Kısayolu değiştir": {
+    "en": "Change shortcut",
+    "zh-CN": "更改快捷键",
+    "hi": "शॉर्टकट बदलें",
+    "es": "Cambiar atajo",
+    "ar": "تغيير الاختصار",
+    "tr": "Kısayolu değiştir"
+  },
+  "Kaydedilmiş klasör yok.": {
+    "en": "No saved folder history.",
+    "zh-CN": "没有保存的文件夹历史记录。",
+    "hi": "कोई फ़ोल्डर इतिहास सहेजा नहीं गया।",
+    "es": "No hay historial de carpetas guardado.",
+    "ar": "لا يوجد سجل مجلدات محفوظ.",
+    "tr": "Kaydedilmiş klasör yok."
+  },
+  "Açık bir Explorer klasörü bulunamadı.": {
+    "en": "No open Explorer folder was found.",
+    "zh-CN": "未找到打开的资源管理器文件夹。",
+    "hi": "कोई खुला Explorer फ़ोल्डर नहीं मिला।",
+    "es": "No se encontró ninguna carpeta abierta del Explorador.",
+    "ar": "لم يُعثر على مجلد مفتوح في المستكشف.",
+    "tr": "Açık bir Explorer klasörü bulunamadı."
+  },
+  "Kısayol ayarı": {
+    "en": "Shortcut settings",
+    "zh-CN": "快捷键设置",
+    "hi": "शॉर्टकट सेटिंग्स",
+    "es": "Configuración del atajo",
+    "ar": "إعدادات الاختصار",
+    "tr": "Kısayol ayarı"
+  },
+  "Ctrl veya Alt ile bir harf, sayı ya da F tuşuna basın.": {
+    "en": "Press Ctrl or Alt with a letter, number or F key.",
+    "zh-CN": "按 Ctrl 或 Alt 加字母、数字或 F 键。",
+    "hi": "Ctrl या Alt के साथ अक्षर, अंक या F कुंजी दबाएँ।",
+    "es": "Pulse Ctrl o Alt con una letra, número o tecla F.",
+    "ar": "اضغط Ctrl أو Alt مع حرف أو رقم أو مفتاح F.",
+    "tr": "Ctrl veya Alt ile bir harf, sayı ya da F tuşuna basın."
+  },
+  "Yeni kısayol": {
+    "en": "New shortcut",
+    "zh-CN": "新快捷键",
+    "hi": "नया शॉर्टकट",
+    "es": "Nuevo atajo",
+    "ar": "الاختصار الجديد",
+    "tr": "Yeni kısayol"
+  },
+  "Kısayol başka bir programdaysa önceki ayar korunur.": {
+    "en": "If another application uses the shortcut, the previous setting is preserved.",
+    "zh-CN": "如果快捷键被其他应用占用，将保留原有设置。",
+    "hi": "दूसरे ऐप में शॉर्टकट उपयोग हो रहा हो तो पिछली सेटिंग सुरक्षित रहती है।",
+    "es": "Si otra aplicación usa el atajo, se conserva el ajuste anterior.",
+    "ar": "إذا كان تطبيق آخر يستخدم الاختصار، فسيُحفظ الإعداد السابق.",
+    "tr": "Kısayol başka bir programdaysa önceki ayar korunur."
+  },
+  "Kaydet ile uygulayın.": {
+    "en": "Apply with Save.",
+    "zh-CN": "点击保存以应用。",
+    "hi": "लागू करने के लिए सहेजें दबाएँ।",
+    "es": "Pulse Guardar para aplicar.",
+    "ar": "اضغط حفظ للتطبيق.",
+    "tr": "Kaydet ile uygulayın."
+  },
+  "Ctrl/Alt ile harf, sayı veya F tuşu kullanın. F12 ve Alt+F4 ayrılamaz.": {
+    "en": "Use Ctrl/Alt with a letter, number or F key. F12 and Alt+F4 cannot be assigned.",
+    "zh-CN": "使用 Ctrl/Alt 加字母、数字或 F 键。不能分配 F12 和 Alt+F4。",
+    "hi": "Ctrl/Alt के साथ अक्षर, अंक या F कुंजी चुनें। F12 और Alt+F4 नहीं चुने जा सकते।",
+    "es": "Use Ctrl/Alt con una letra, número o tecla F. F12 y Alt+F4 no se pueden asignar.",
+    "ar": "استخدم Ctrl/Alt مع حرف أو رقم أو مفتاح F. لا يمكن تعيين F12 أو Alt+F4.",
+    "tr": "Ctrl/Alt ile harf, sayı veya F tuşu kullanın. F12 ve Alt+F4 ayrılamaz."
+  },
+  "Varsayılan": {
+    "en": "Default",
+    "zh-CN": "默认",
+    "hi": "डिफ़ॉल्ट",
+    "es": "Predeterminado",
+    "ar": "الافتراضي",
+    "tr": "Varsayılan"
+  },
+  "Kaydet": {
+    "en": "Save",
+    "zh-CN": "保存",
+    "hi": "सहेजें",
+    "es": "Guardar",
+    "ar": "حفظ",
+    "tr": "Kaydet"
+  },
+  "İptal": {
+    "en": "Cancel",
+    "zh-CN": "取消",
+    "hi": "रद्द करें",
+    "es": "Cancelar",
+    "ar": "إلغاء",
+    "tr": "İptal"
+  },
+  "Kısayol ayarı okunamadı; varsayılan kullanılıyor. Mevcut ayar dosyası korunuyor.": {
+    "en": "Shortcut settings could not be read; using the default. The existing settings file is preserved.",
+    "zh-CN": "无法读取快捷键设置；使用默认值。原设置文件已保留。",
+    "hi": "शॉर्टकट सेटिंग्स पढ़ी नहीं जा सकीं; डिफ़ॉल्ट उपयोग हो रहा है। मौजूदा फ़ाइल सुरक्षित है।",
+    "es": "No se pudo leer el atajo; se usa el predeterminado. Se conserva el archivo existente.",
+    "ar": "تعذّرت قراءة إعدادات الاختصار؛ سيُستخدم الافتراضي. تم الحفاظ على الملف الحالي.",
+    "tr": "Kısayol ayarı okunamadı; varsayılan kullanılıyor. Mevcut ayar dosyası korunuyor."
+  },
+  "Geçerli bir kısayol seçin.": {
+    "en": "Choose a valid shortcut.",
+    "zh-CN": "请选择有效的快捷键。",
+    "hi": "मान्य शॉर्टकट चुनें।",
+    "es": "Elija un atajo válido.",
+    "ar": "اختر اختصارًا صالحًا.",
+    "tr": "Geçerli bir kısayol seçin."
+  },
+  "Kısayol kaydedilemedi; önceki ayar korunuyor.": {
+    "en": "The shortcut could not be saved; the previous setting is preserved.",
+    "zh-CN": "无法保存快捷键；原有设置已保留。",
+    "hi": "शॉर्टकट सहेजा नहीं जा सका; पिछली सेटिंग सुरक्षित है।",
+    "es": "No se pudo guardar el atajo; se conserva el ajuste anterior.",
+    "ar": "تعذّر حفظ الاختصار؛ تم الحفاظ على الإعداد السابق.",
+    "tr": "Kısayol kaydedilemedi; önceki ayar korunuyor."
+  },
+  "Bu kısayol kullanılamıyor. Başka bir kısayol seçin; önceki ayar korunuyor.": {
+    "en": "This shortcut is unavailable. Choose another; the previous setting is preserved.",
+    "zh-CN": "此快捷键不可用。请选择其他快捷键；原有设置已保留。",
+    "hi": "यह शॉर्टकट उपलब्ध नहीं है। दूसरा चुनें; पिछली सेटिंग सुरक्षित है।",
+    "es": "Este atajo no está disponible. Elija otro; se conserva el ajuste anterior.",
+    "ar": "هذا الاختصار غير متاح. اختر غيره؛ تم الحفاظ على الإعداد السابق.",
+    "tr": "Bu kısayol kullanılamıyor. Başka bir kısayol seçin; önceki ayar korunuyor."
+  },
+  "Kullanıcı başlangıç anahtarı açılamadı.": {
+    "en": "The user startup registry key could not be opened.",
+    "zh-CN": "无法打开用户启动注册表项。",
+    "hi": "उपयोगकर्ता स्टार्टअप रजिस्ट्री कुंजी नहीं खुल सकी।",
+    "es": "No se pudo abrir la clave de inicio del usuario.",
+    "ar": "تعذّر فتح مفتاح بدء تشغيل المستخدم في السجل.",
+    "tr": "Kullanıcı başlangıç anahtarı açılamadı."
+  },
+  "EXE dosyası bulunamadı.": {
+    "en": "The EXE file was not found.",
+    "zh-CN": "未找到 EXE 文件。",
+    "hi": "EXE फ़ाइल नहीं मिली।",
+    "es": "No se encontró el archivo EXE.",
+    "ar": "لم يُعثر على ملف EXE.",
+    "tr": "EXE dosyası bulunamadı."
+  },
+  "Uygulama dili": {
+    "en": "Application language",
+    "zh-CN": "应用语言",
+    "hi": "ऐप की भाषा",
+    "es": "Idioma de la aplicación",
+    "ar": "لغة التطبيق",
+    "tr": "Uygulama dili"
+  },
+  "Seçilen dil desteklenmiyor.": {
+    "en": "The selected language is not supported.",
+    "zh-CN": "不支持所选语言。",
+    "hi": "चुनी गई भाषा समर्थित नहीं है।",
+    "es": "El idioma elegido no es compatible.",
+    "ar": "اللغة المختارة غير مدعومة.",
+    "tr": "Seçilen dil desteklenmiyor."
+  },
+  "{0} klasörüne git: {1}": {
+    "en": "Go to folder {0}: {1}",
+    "zh-CN": "转到文件夹 {0}：{1}",
+    "hi": "फ़ोल्डर {0} में जाएँ: {1}",
+    "es": "Ir a la carpeta {0}: {1}",
+    "ar": "الانتقال إلى المجلد {0}: {1}",
+    "tr": "{0} klasörüne git: {1}"
+  },
+  "Açık dosya penceresinde bu klasöre geçin.": {
+    "en": "Switch to this folder in the open file dialog.",
+    "zh-CN": "在当前文件对话框中切换到此文件夹。",
+    "hi": "खुली फ़ाइल विंडो में इस फ़ोल्डर पर जाएँ।",
+    "es": "Cambie a esta carpeta en el diálogo abierto.",
+    "ar": "انتقل إلى هذا المجلد في نافذة الملفات المفتوحة.",
+    "tr": "Açık dosya penceresinde bu klasöre geçin."
+  },
+  "Kısayol: {0}.": {
+    "en": "Shortcut: {0}.",
+    "zh-CN": "快捷键：{0}。",
+    "hi": "शॉर्टकट: {0}।",
+    "es": "Atajo: {0}.",
+    "ar": "الاختصار: {0}.",
+    "tr": "Kısayol: {0}."
+  },
+  "{0} kullanılamıyor; bu düğmeye tıklayın.": {
+    "en": "{0} is unavailable; click this button.",
+    "zh-CN": "{0} 不可用；请点击此按钮。",
+    "hi": "{0} उपलब्ध नहीं है; इस बटन पर क्लिक करें।",
+    "es": "{0} no está disponible; pulse este botón.",
+    "ar": "{0} غير متاح؛ انقر على هذا الزر.",
+    "tr": "{0} kullanılamıyor; bu düğmeye tıklayın."
+  },
+  "{0} klasörünü favoriden kaldır": {
+    "en": "Remove {0} from favorites",
+    "zh-CN": "从收藏夹移除 {0}",
+    "hi": "{0} को पसंदीदा से हटाएँ",
+    "es": "Quitar {0} de favoritas",
+    "ar": "إزالة {0} من المفضلة",
+    "tr": "{0} klasörünü favoriden kaldır"
+  },
+  "Temizle": {
+    "en": "Clear",
+    "zh-CN": "清除",
+    "hi": "साफ़ करें",
+    "es": "Borrar",
+    "ar": "مسح",
+    "tr": "Temizle"
+  },
+  "Aç / Kaydet penceresinin yanında bir klasör satırı çıkar. Explorer'daki klasöre geçmek için ilk düğmesine tıklayın veya {0} kullanın.": {
+    "en": "In an Open / Save dialog, click the first button of the folder bar that appears or press {0} to go to your Explorer folder.",
+    "zh-CN": "在打开或保存对话框中，点击出现的文件夹栏的第一个按钮或按 {0}，即可转到资源管理器中的文件夹。",
+    "hi": "Explorer के फ़ोल्डर पर जाने के लिए खोलें / सहेजें विंडो में दिखने वाली फ़ोल्डर पट्टी के पहले बटन पर क्लिक करें या {0} दबाएँ।",
+    "es": "En Abrir / Guardar, pulse el primer botón de la barra de carpetas que aparece o use {0} para ir a la carpeta del Explorador.",
+    "ar": "للانتقال إلى مجلد المستكشف، انقر على الزر الأول في شريط المجلد الذي يظهر في نافذة فتح أو حفظ، أو استخدم {0}.",
+    "tr": "Aç / Kaydet penceresinin yanında bir klasör satırı çıkar. Explorer'daki klasöre geçmek için ilk düğmesine tıklayın veya {0} kullanın."
+  },
+  "Bir ad yazın.": {
+    "en": "Enter a name.",
+    "zh-CN": "请输入名称。",
+    "hi": "एक नाम लिखें।",
+    "es": "Escriba un nombre.",
+    "ar": "اكتب اسمًا.",
+    "tr": "Bir ad yazın."
+  },
+  "Bu klasör zaten favorilerinizde.": {
+    "en": "This folder is already in your favorites.",
+    "zh-CN": "此文件夹已在收藏夹中。",
+    "hi": "यह फ़ोल्डर पहले से पसंदीदा में है।",
+    "es": "Esta carpeta ya está en favoritas.",
+    "ar": "هذا المجلد موجود بالفعل في المفضلة.",
+    "tr": "Bu klasör zaten favorilerinizde."
+  },
+  "Klasör seç…": {
+    "en": "Choose folder…",
+    "zh-CN": "选择文件夹…",
+    "hi": "फ़ोल्डर चुनें…",
+    "es": "Elegir carpeta…",
+    "ar": "اختيار مجلد…",
+    "tr": "Klasör seç…"
+  },
+  "Favorilere eklenecek klasörü seçin": {
+    "en": "Choose the folder to add to favorites",
+    "zh-CN": "选择要添加到收藏夹的文件夹",
+    "hi": "पसंदीदा में जोड़ने के लिए फ़ोल्डर चुनें",
+    "es": "Elija la carpeta que desea añadir a favoritas",
+    "ar": "اختر المجلد الذي تريد إضافته إلى المفضلة",
+    "tr": "Favorilere eklenecek klasörü seçin"
+  },
+  "Yukarı taşı": {
+    "en": "Move up",
+    "zh-CN": "上移",
+    "hi": "ऊपर ले जाएँ",
+    "es": "Subir",
+    "ar": "نقل لأعلى",
+    "tr": "Yukarı taşı"
+  },
+  "Aşağı taşı": {
+    "en": "Move down",
+    "zh-CN": "下移",
+    "hi": "नीचे ले जाएँ",
+    "es": "Bajar",
+    "ar": "نقل لأسفل",
+    "tr": "Aşağı taşı"
+  },
+  "Adını değiştir": {
+    "en": "Rename",
+    "zh-CN": "重命名",
+    "hi": "नाम बदलें",
+    "es": "Cambiar nombre",
+    "ar": "إعادة تسمية",
+    "tr": "Adını değiştir"
+  },
+  "Favorinin adı": {
+    "en": "Favorite name",
+    "zh-CN": "收藏夹名称",
+    "hi": "पसंदीदा का नाम",
+    "es": "Nombre de la favorita",
+    "ar": "اسم المفضلة",
+    "tr": "Favorinin adı"
+  },
+  "Klasörün kendi adı değişmez.": {
+    "en": "The folder itself is not renamed.",
+    "zh-CN": "文件夹本身的名称不会更改。",
+    "hi": "फ़ोल्डर का अपना नाम नहीं बदलता।",
+    "es": "El nombre de la carpeta no cambia.",
+    "ar": "لا يتغير اسم المجلد نفسه.",
+    "tr": "Klasörün kendi adı değişmez."
+  },
+  "Henüz favoriniz yok. Bir klasör seçin veya Explorer'da açık olan klasörü ekleyin.": {
+    "en": "No favorites yet. Choose a folder or add the one open in Explorer.",
+    "zh-CN": "暂无收藏夹。请选择文件夹，或添加资源管理器中打开的文件夹。",
+    "hi": "अभी कोई पसंदीदा नहीं। कोई फ़ोल्डर चुनें या Explorer में खुला फ़ोल्डर जोड़ें।",
+    "es": "Todavía no hay favoritas. Elija una carpeta o añada la que está abierta en el Explorador.",
+    "ar": "لا توجد مفضلات بعد. اختر مجلدًا أو أضف المجلد المفتوح في المستكشف.",
+    "tr": "Henüz favoriniz yok. Bir klasör seçin veya Explorer'da açık olan klasörü ekleyin."
+  },
+  "Geri dön": {
+    "en": "Go back",
+    "zh-CN": "返回",
+    "hi": "वापस जाएँ",
+    "es": "Volver",
+    "ar": "رجوع",
+    "tr": "Geri dön"
+  },
+  "Önceki klasöre dön: {0}": {
+    "en": "Go back to the previous folder: {0}",
+    "zh-CN": "返回上一个文件夹：{0}",
+    "hi": "पिछले फ़ोल्डर पर वापस जाएँ: {0}",
+    "es": "Volver a la carpeta anterior: {0}",
+    "ar": "الرجوع إلى المجلد السابق: {0}",
+    "tr": "Önceki klasöre dön: {0}"
+  },
+  "{0} sekme daha": {
+    "en": "{0} more tabs",
+    "zh-CN": "另外 {0} 个标签页",
+    "hi": "{0} और टैब",
+    "es": "{0} pestañas más",
+    "ar": "علامات تبويب أخرى: {0}",
+    "tr": "{0} sekme daha"
+  },
+  "{0} kullanılamıyor": {
+    "en": "{0} is not available",
+    "zh-CN": "{0} 不可用",
+    "hi": "{0} उपलब्ध नहीं है",
+    "es": "{0} no está disponible",
+    "ar": "{0} غير متاح",
+    "tr": "{0} kullanılamıyor"
+  },
+  "Dosya Gezgini’nden dönünce otomatik geç": {
+    "en": "Switch automatically when returning from File Explorer",
+    "zh-CN": "从文件资源管理器返回时自动切换",
+    "hi": "File Explorer से लौटने पर अपने आप बदलें",
+    "es": "Cambiar automáticamente al volver del Explorador de archivos",
+    "ar": "التبديل تلقائيًا عند العودة من مستكشف الملفات",
+    "tr": "Dosya Gezgini’nden dönünce otomatik geç"
+  },
+  "Son baktığınız klasöre kendiliğinden geçer.": {
+    "en": "Goes to the folder you last looked at.",
+    "zh-CN": "自动转到您最后查看的文件夹。",
+    "hi": "आपके द्वारा अंत में देखे गए फ़ोल्डर पर अपने आप जाता है।",
+    "es": "Va a la última carpeta que miró.",
+    "ar": "ينتقل إلى آخر مجلد اطّلعت عليه.",
+    "tr": "Son baktığınız klasöre kendiliğinden geçer."
+  },
+  "{0} kayıt var. Kapatınca silinmez.": {
+    "en": "{0} saved. Turning this off does not delete them.",
+    "zh-CN": "已保存 {0} 条。关闭后不会删除。",
+    "hi": "{0} सहेजे गए। बंद करने पर ये नहीं हटते।",
+    "es": "Guardadas: {0}. No se borra nada al desactivar.",
+    "ar": "المحفوظ: {0}. لا يُحذف عند الإيقاف.",
+    "tr": "{0} kayıt var. Kapatınca silinmez."
+  },
+  "Açık klasörü ekle": {
+    "en": "Add open folder",
+    "zh-CN": "添加打开的文件夹",
+    "hi": "खुला फ़ोल्डर जोड़ें",
+    "es": "Añadir carpeta abierta",
+    "ar": "إضافة المجلد المفتوح",
+    "tr": "Açık klasörü ekle"
+  },
+  "Değiştir": {
+    "en": "Change",
+    "zh-CN": "更改",
+    "hi": "बदलें",
+    "es": "Cambiar",
+    "ar": "تغيير",
+    "tr": "Değiştir"
+  },
+  "Sorun giderme": {
+    "en": "Troubleshooting",
+    "zh-CN": "疑难解答",
+    "hi": "समस्या निवारण",
+    "es": "Solución de problemas",
+    "ar": "استكشاف المشكلات",
+    "tr": "Sorun giderme"
+  },
+  "Satır bir programda çıkmıyorsa buraya bakın.": {
+    "en": "Look here if the folder bar does not appear in a program.",
+    "zh-CN": "如果文件夹栏未在某个程序中出现，请看这里。",
+    "hi": "यदि किसी प्रोग्राम में फ़ोल्डर पट्टी न दिखे तो यहाँ देखें।",
+    "es": "Mire aquí si la barra de carpetas no aparece en un programa.",
+    "ar": "انظر هنا إذا لم يظهر شريط المجلد في أحد البرامج.",
+    "tr": "Satır bir programda çıkmıyorsa buraya bakın."
+  },
+  "{0} için seçenekler": {
+    "en": "Options for {0}",
+    "zh-CN": "{0} 的选项",
+    "hi": "{0} के विकल्प",
+    "es": "Opciones de {0}",
+    "ar": "خيارات {0}",
+    "tr": "{0} için seçenekler"
+  },
+  "{0} klasörünü favoriye ekle": {
+    "en": "Add {0} to favorites",
+    "zh-CN": "将 {0} 添加到收藏夹",
+    "hi": "{0} को पसंदीदा में जोड़ें",
+    "es": "Añadir {0} a favoritas",
+    "ar": "إضافة {0} إلى المفضلة",
+    "tr": "{0} klasörünü favoriye ekle"
+  },
+  "Yeniden dene": {
+    "en": "Try again",
+    "zh-CN": "重试",
+    "hi": "फिर कोशिश करें",
+    "es": "Reintentar",
+    "ar": "إعادة المحاولة",
+    "tr": "Yeniden dene"
+  },
+  "Ayarlar": {
+    "en": "Settings",
+    "zh-CN": "设置",
+    "hi": "सेटिंग्स",
+    "es": "Configuración",
+    "ar": "الإعدادات",
+    "tr": "Ayarlar"
+  },
+  "{0} bulunamadı": {
+    "en": "{0} was not found",
+    "zh-CN": "找不到 {0}",
+    "hi": "{0} नहीं मिला",
+    "es": "No se encontró {0}",
+    "ar": "لم يتم العثور على {0}",
+    "tr": "{0} bulunamadı"
+  },
+  "{0} klasörünü açma izniniz yok": {
+    "en": "You do not have permission to open {0}",
+    "zh-CN": "您没有权限打开 {0}",
+    "hi": "आपको {0} खोलने की अनुमति नहीं है",
+    "es": "No tiene permiso para abrir {0}",
+    "ar": "ليس لديك إذن لفتح {0}",
+    "tr": "{0} klasörünü açma izniniz yok"
+  },
+  "{0} yanıt vermiyor": {
+    "en": "{0} is not responding",
+    "zh-CN": "{0} 没有响应",
+    "hi": "{0} जवाब नहीं दे रहा",
+    "es": "{0} no responde",
+    "ar": "{0} لا يستجيب",
+    "tr": "{0} yanıt vermiyor"
+  }
+}
