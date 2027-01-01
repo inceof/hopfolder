@@ -1,96 +1,93 @@
-<p align="center">
-  <img src="docs/images/social-preview.png" alt="Klasör Geçiş: your open folder, one shortcut away" width="100%">
-</p>
+<h1 align="center">
+  <img src="docs/images/icon.png" alt="" width="72"><br>
+  HopFolder
+</h1>
 
-<h1 align="center">Klasör Geçiş</h1>
-
-<p align="center"><strong>English</strong> · <a href="README.tr.md">Türkçe</a></p>
-
-<p align="center"><strong>Jump to the folder you already have open, straight from Windows Open and Save dialogs.</strong><br>
-A small Windows tool that saves you the second trip through the same folder tree.<br>
-<em>Klasör Geçiş</em> is Turkish for “folder switch”.</p>
+<p align="center"><strong>Your folder is already open. Jump to it from the Save As window.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/inceof/klasor-gecis/releases/tag/v0.6.0"><img src="https://img.shields.io/badge/Download-v0.6.0%20Preview-008c76?style=for-the-badge" alt="Download v0.6.0 preview"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-4b5563?style=for-the-badge" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64">
+HopFolder is a small, free app for Windows. When an Open or Save window starts in the wrong place,<br>
+press <kbd>Ctrl</kbd>+<kbd>G</kbd> and it goes to the folder you have open in File Explorer.
 </p>
 
 <p align="center">
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#download">Download</a> ·
-  <a href="#features">Features</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="docs/TECHNICAL.md">Technical guide</a>
+  <a href="https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-v0.7.0_preview-008c76?style=for-the-badge" alt="Download HopFolder v0.7.0 preview for Windows"></a>
 </p>
 
-## How it works
-
-Your project folder is open in File Explorer. You switch to another app, choose **Save As**, and the dialog opens somewhere else entirely.
-
-Press **Ctrl+G**, or click the first button of the folder bar that Klasör Geçiş attaches to the dialog. The dialog goes straight to your Explorer folder, and the file name you typed stays where it is.
+<p align="center">Free at home and at work · Open source · No administrator rights · <a href="README.tr.md">Türkçe</a></p>
 
 <p align="center">
-  <img src="docs/images/demo-en.gif" alt="Four steps: a folder is open in File Explorer, Save As opens in Downloads, Ctrl+G is pressed, the dialog shows the Explorer folder" width="100%">
+  <img src="docs/images/demo-en.gif" alt="Screen recording: a folder is open in File Explorer, a Save As window opens in another folder, Ctrl+G takes it to the open folder and the file name stays" width="100%">
 </p>
 
-<p align="center"><em>Illustration, not a screen recording.</em></p>
+<p align="center"><sub>A real recording with sample folders; the captions were added later. Windows is in Turkish here, HopFolder is in English.</sub></p>
+
+## What it does
+
+You are working in a project folder. You save something from another app, and the Save As window opens in Documents. So you click through the same folders again, several times a day.
+
+HopFolder adds a small bar to that window. One click, or <kbd>Ctrl</kbd>+<kbd>G</kbd>, and you are in the right folder. The file name you typed stays.
+
+<p align="center">
+  <img src="docs/images/bar-en.png" alt="The HopFolder bar with three folders and its open menu" width="520">
+</p>
+
+- **Three folders, one click away.** The folder you last looked at in File Explorer, another open folder or tab, and your first favorite.
+- **The rest in one menu.** All other open folders and tabs, your favorites and, if you turn them on, recent folders.
+- **Go back.** After a jump, one button returns the window to the folder it was in.
+- **Works when File Explorer is closed.** Add favorites in Settings, and the bar shows them for you to click.
+- **Automatic, if you like.** Look at a folder in File Explorer, come straight back within 30 seconds, and the window is already there. Off until you turn it on.
+- **Fits in.** Light and dark mode, your own shortcut, and six languages: English, Türkçe, 中文（简体）, हिन्दी, Español, العربية.
 
 ## Download
 
-**v0.6.0 · Public preview · Windows x64**
-
-| Option | Link |
+| | |
 | --- | --- |
-| Installer: per-user setup, no administrator rights required | [Download Setup EXE](https://github.com/inceof/klasor-gecis/releases/download/v0.6.0/KlasorGecis_Setup_0.6.0_x64.exe) |
-| Portable: extract all files, then run `KlasorGecis.exe` | [Download Portable ZIP](https://github.com/inceof/klasor-gecis/releases/download/v0.6.0/KlasorGecis-0.6.0-win-x64-portable.zip) |
-| Release notes and SHA-256 checksums | [View release](https://github.com/inceof/klasor-gecis/releases/tag/v0.6.0) |
+| **Installer** (recommended) | [HopFolder_Setup_0.7.0_x64.exe](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe) |
+| **Portable**: extract all files, then run `HopFolder.exe` | [HopFolder-0.7.0-win-x64-portable.zip](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder-0.7.0-win-x64-portable.zip) |
 
-The .NET runtime is included, so there is nothing else to install. The preview files are **not code-signed**; check them against the published [SHA-256 checksums](https://github.com/inceof/klasor-gecis/releases/download/v0.6.0/SHA256SUMS.txt) and keep the included license files. Because they are unsigned, Windows SmartScreen may show a warning when you run them.
+For 64-bit Windows 10 and 11; so far tested on Windows 11. Nothing else to install.
 
-## Features
+**Windows may show a blue “Windows protected your PC” warning.** HopFolder is not code-signed yet, so Windows does not know the publisher. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare the file with the published [checksums](https://github.com/inceof/hopfolder/releases/download/v0.7.0/SHA256SUMS.txt) first, or [build it yourself](docs/TECHNICAL.md).
 
-<p align="center">
-  <img src="docs/images/menu-en.png" alt="The folder bar with three folders and its open menu: other open folders, a tab, favorites and recent folders" width="100%">
-</p>
+## First steps
 
-<p align="center"><em>Illustration, not a screenshot.</em></p>
+1. Start HopFolder. Its icon sits next to the clock, sometimes behind the **^** arrow.
+2. Open a folder in File Explorer.
+3. In any app, choose **Save As** or **Open**.
+4. Press <kbd>Ctrl</kbd>+<kbd>G</kbd>, or click a folder in the bar.
 
-- **One shortcut.** Press Ctrl+G in an Open or Save dialog to go to the folder you last looked at in File Explorer.
-- **Three folders, one click away.** The folder bar shows that folder, another open folder or tab, and your first favorite.
-- **Everything else in one menu.** The arrow opens the rest: other open folders and tabs, favorites and, if you turn them on, recent folders.
-- **Go back.** After a switch, one button returns the dialog to the folder it was in.
-- **Favorites your way.** Add, rename and reorder them in Settings. They work even when File Explorer is closed.
-- **Your file name stays.** Switching is designed to keep the file name, the file type and the keyboard focus.
-- **Set it up your way.** Change the shortcut, switch automatically when you come back from Explorer, or start with Windows. Colors follow the light or dark mode of Windows.
-- **Private by default.** Folder history is off until you turn it on, stays on your PC and can be cleared in Settings.
-- **Six languages.** English, Türkçe, 中文（简体）, हिन्दी, Español, العربية.
+Right-click the icon and choose **Settings** to add favorites or to change the shortcut and the language.
 
-## Quick start
+## HopFolder, QuickSwitch or Listary?
 
-1. Start Klasör Geçiş. Its icon appears in the Windows notification area, possibly under the **^** arrow.
-2. Open the folder you want in File Explorer.
-3. In any app, open a standard **Open**, **Save** or **Save As** dialog.
-4. Press **Ctrl+G** or click the first button of the folder bar. Click another folder in the bar to go there instead, or open the arrow menu for the rest.
+Other tools solve the same problem, and one of them may suit you better.
 
-Right-click the notification area icon and choose **Settings** to manage favorites, the language and the shortcut. If another app already uses Ctrl+G, pick a different shortcut there. History and automatic switching are off by default.
+| | HopFolder | [QuickSwitch](https://github.com/JoyHak/QuickSwitch) | [Listary](https://www.listary.com/) |
+| --- | --- | --- | --- |
+| How you choose | A bar on the window, or <kbd>Ctrl</kbd>+<kbd>G</kbd> | A menu, <kbd>Ctrl</kbd>+<kbd>Q</kbd> | A search box with suggestions, <kbd>Ctrl</kbd>+<kbd>G</kbd> |
+| Reads folders from | File Explorer | File Explorer, Directory Opus, Total Commander, XYplorer | File Explorer, Directory Opus, Total Commander, XYplorer and others |
+| Also does | A button to go back | Pinned and clipboard folders, many options | File search and app launcher |
+| License | Free, MIT | Free, GPL-3.0 | Free for personal use, paid for work |
+
+All three have favorites and can switch automatically. Choose **QuickSwitch** or **Listary** if you use another file manager. Choose **Listary** if you also want to search all your files. Choose **HopFolder** if you use File Explorer and want your folders in sight, without a menu or a search.
+
+<sub>Taken from the projects' own pages in December 2026. <a href="https://github.com/inceof/hopfolder/issues">Tell us</a> if something has changed.</sub>
 
 ## Good to know
 
-- **Where it works.** Standard Windows Open, Save and Select Folder dialogs. Custom file pickers, apps running as administrator, network shares and mixed-DPI monitor setups may behave differently.
-- **Preview status.** This is a preview, not a fully validated stable release.
-- **Your data.** Preferences and diagnostic logs are stored locally. If you turn history on, it records folder paths, the app you used and the time.
+- **It is a preview.** It works in the standard Open, Save and Select Folder windows of Windows. Some apps draw their own file window, and HopFolder does not appear there.
+- **Apps running as administrator** need HopFolder to run as administrator too. You can restart it that way in Settings.
+- **Not tested enough yet:** Windows in a language other than Turkish, apps running as administrator, network folders and several monitors with different scaling.
+- **Your data stays on your PC.** HopFolder does not connect to the internet. The history of recent folders is off until you turn it on, and you can clear it in Settings.
+- **It was called Klasör Geçiş** up to version 0.6.0. Install HopFolder over it; your favorites and settings stay.
 
-The [technical guide](docs/TECHNICAL.md) covers building, testing, validation limits and local data in detail.
+## Help and contributing
 
-## Contributing
+[Report a problem or suggest something](https://github.com/inceof/hopfolder/issues). Please add your Windows version and the app you were using, and remove private folder names from screenshots.
 
-Klasör Geçiş is open source, built with C#, .NET 10 and WinForms.
+HopFolder is written in C# with .NET 10 and WinForms. The [technical guide](docs/TECHNICAL.md) covers building, tests and local data.
 
-[Report a bug or suggest a feature](https://github.com/inceof/klasor-gecis/issues) · [Build and test](docs/TECHNICAL.md) · [GitHub Actions](https://github.com/inceof/klasor-gecis/actions)
+If HopFolder saves you time, a star helps other people find it.
 
-When you report an issue, include your Windows version, the app you were using and the steps to reproduce it. Remove private paths and confidential information from screenshots and logs.
-
-If Klasör Geçiş saves you time, a star helps other people find it.
-
-**License:** [MIT](LICENSE). Bundled components keep their own [third-party licenses](THIRD-PARTY-NOTICES.md).
+[MIT license](LICENSE) · [Third-party licenses](THIRD-PARTY-NOTICES.md)

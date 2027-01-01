@@ -6,14 +6,16 @@
 
 ### Installation and removal
 
-The published preview installer installs for the current Windows user without administrator rights at %LOCALAPPDATA%\Programs\KlasorGecis. Desktop shortcut and startup tasks are optional. To uninstall, exit the app from the notification area and use Windows Settings > Apps. Preferences are retained. Exit the portable app before moving its folder. Extract the entire portable ZIP and keep its license notices.
+The published preview installer installs for the current Windows user without administrator rights at %LOCALAPPDATA%\Programs\HopFolder. Desktop shortcut and startup tasks are optional. To uninstall, exit the app from the notification area and use Windows Settings > Apps. Preferences are retained. Exit the portable app before moving its folder. Extract the entire portable ZIP and keep its license notices.
+
+HopFolder was called Klasör Geçiş (KlasorGecis) up to v0.6.0. Setup recognizes that installation and upgrades it in its own folder: it replaces the old program file and Start menu entries, points an existing startup entry to the new file and renames the desktop shortcut if there is one. Preferences are neither moved nor copied; someone who already has `%LOCALAPPDATA%\KlasorGecis` keeps using it. Both versions share one single-instance lock, so they never run side by side.
 
 The installer language and saved application language are independent. Choose the application language in Settings > Application language. Arabic uses right-to-left layout; folder names and paths are unchanged. From v0.6.0 on, the first start of a new profile uses the Windows display language when it is one of the six supported languages, otherwise English. Existing profiles keep their language (Turkish by default).
 
 ### Build and validation
 To build on Windows, install .NET SDK 10.0.300 and run `./build.ps1` in PowerShell.
 The current source targets .NET runtime **10.0.16** independently of that SDK.
-The v0.6.0 and v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
+The v0.7.0, v0.6.0 and v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
 To validate a new local candidate without overwriting release files, use a new
 absolute direct child of the project's existing `verification` directory:
 
@@ -26,14 +28,14 @@ rejected. Candidate app/test publishes, intermediates, logs and manifest stay
 under that directory. The script runs the regressions once on the targeted
 self-contained runtime and checks the runtime/host packs, bundle and notices.
 Without CandidateRoot, it runs the self-contained rule/checksum checks and produces
-`release/win-x64/KlasorGecis.exe`. Building the six-language installer additionally
-requires Inno Setup 6; compile `installer/KlasorGecis.iss` after building the EXE.
+`release/win-x64/HopFolder.exe`. Building the six-language installer additionally
+requires Inno Setup 6; compile `installer/HopFolder.iss` after building the EXE.
 
 Custom file pickers, elevated targets, real network shares and mixed-DPI setups
 may behave differently. Controlled Windows Sandbox install/reinstall/uninstall
 and 0.4.0-to-0.5.0 upgrade checks passed; an upgrade from the published 0.5.0
 setup to 0.5.4 and from a running 0.5.4 to 0.5.5 passed as well,
-as did upgrades from a running 0.5.5 and a running 0.5.4 to 0.6.0. When the app
+as did upgrades from a running 0.5.5 and a running 0.5.4 to 0.6.0, and from a running 0.6.0, 0.5.5 and 0.5.4 to 0.7.0. When the app
 is running, setup closes it, which can take about 30 seconds. The final notice-only 0.5.0 setup rebuild
 was checked by extracting and matching its files. Visual installer, physical
 device/accessibility and native-speaker translation review remain unvalidated. See the Turkish development
@@ -43,7 +45,7 @@ third-party installer translation credits remain in `installer/Languages`.
 ### Separate profile and startup
 
 ```powershell
-& .\release\win-x64\KlasorGecis.exe --profile-dir 'D:\Özel Profil\Klasör Geçiş'
+& .\release\win-x64\HopFolder.exe --profile-dir 'D:\Özel Profil\HopFolder'
 ```
 
 The absolute directory holds preferences and local diagnostics. An unwritable
@@ -55,16 +57,17 @@ the default profile keeps the EXE-only command. Startup remains off by default
 and does not bypass UAC. There is one per-user startup value: enabling it from
 another profile replaces that value. Disabling preserves entries belonging to
 another EXE or profile. Uninstall source recognizes only this installation's
-EXE with its valid optional profile argument. From v0.6.0 on, setup leaves an
-existing entry and the desktop shortcut unchanged during an upgrade, does not restore
-ones the user removed, and offers the startup task only while it is off.
+EXE with its valid optional profile argument. From v0.6.0 on, setup keeps the user's
+choice during an upgrade: it does not restore a startup entry or desktop shortcut the user
+removed, and offers the startup task only while it is off. When v0.7.0 or later replaces
+v0.6.0 or earlier, it points both to `HopFolder.exe` and keeps the profile argument.
 
 This applies from v0.5.4 on. The older v0.5.0 downloads save only the EXE path
 for startup and do not preserve an explicit profile there.
 
 ### Privacy and local data
 
-Preferences and diagnostic logs are stored locally in `%LOCALAPPDATA%\KlasorGecis`. Folder history is optional and disabled by default. When enabled, it stores recently used folder paths, the associated application identity and timestamps. History can be cleared from Settings.
+Preferences and diagnostic logs are stored locally in `%LOCALAPPDATA%\HopFolder` (`%LOCALAPPDATA%\KlasorGecis` for users of v0.6.0 or earlier). Folder history is optional and disabled by default. When enabled, it stores recently used folder paths, the associated application identity and timestamps. History can be cleared from Settings.
 
 Review logs and screenshots before attaching them to an issue; remove personal paths and confidential information.
 
@@ -72,9 +75,9 @@ Review logs and screenshots before attaching them to an issue; remove personal p
 
 Build and test commands are included in the Turkish development section below. Live tests use the mouse and focus and create controlled Explorer windows; exit the running app first and run live groups one at a time.
 
-[GitHub Actions](https://github.com/inceof/klasor-gecis/actions) builds on Windows using SDK 10.0.300, runs rule tests and PowerShell 7/5.1 checksum checks, and retains portable artifacts with license notices for seven days. Native UI and installer acceptance are separate checks.
+[GitHub Actions](https://github.com/inceof/hopfolder/actions) builds on Windows using SDK 10.0.300, runs rule tests and PowerShell 7/5.1 checksum checks, and retains portable artifacts with license notices for seven days. Native UI and installer acceptance are separate checks.
 
-[Report a bug or suggest an improvement](https://github.com/inceof/klasor-gecis/issues). Include the app and Windows versions, target application, interface language, expected behavior and steps to reproduce. Contributions are welcome; describe the change and relevant validation in your pull request.
+[Report a bug or suggest an improvement](https://github.com/inceof/hopfolder/issues). Include the app and Windows versions, target application, interface language, expected behavior and steps to reproduce. Contributions are welcome; describe the change and relevant validation in your pull request.
 
 The application source is [MIT licensed](../LICENSE). Bundled components retain their own licenses; see [third-party notices](../THIRD-PARTY-NOTICES.md), `licenses/` and the installer translation credits in `installer/Languages/`.
 
@@ -89,7 +92,7 @@ Windows x64 ve **.NET SDK 10.0.300** gerekir (`global.json`). Proje klasöründe
 ```
 
 Güncel kaynak runtime hedefi **10.0.16**, derleme SDK'sı **10.0.300**'dür.
-v0.6.0 ve v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
+v0.7.0, v0.6.0 ve v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
 
 ```powershell
 .\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.16 Example"
@@ -103,13 +106,13 @@ WindowsDesktop, host, gömülü bundle ve bildirimler doğrulanır. Bu yerel ada
 kontrolüdür; GUI, installer ve yayın kabulü değildir.
 
 CandidateRoot verilmezse betik SC kural/regresyon ve SHA-256 kontrollerini çalıştırır ve .NET çalışma
-zamanını içeren taşınabilir `release\win-x64\KlasorGecis.exe` üretir.
+zamanını içeren taşınabilir `release\win-x64\HopFolder.exe` üretir.
 Kaynak klasörünün adı ve konumu sabit değildir. GUI testleri otomatik başlamaz.
 
 Kurulum dosyası için önce yukarıdaki EXE'yi derleyin; ardından **Inno Setup 6** ile:
 
 ```powershell
-& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" .\installer\KlasorGecis.iss
+& "$env:LOCALAPPDATA\Programs\Inno Setup 6\ISCC.exe" .\installer\HopFolder.iss
 ```
 
 Derleyici farklı konumdaysa komuttaki ISCC.exe yolunu değiştirin.
@@ -119,19 +122,19 @@ Derlenmiş EXE ve setup dosyaları kaynak deposunun dışında tutulur.
 ## Testler ve sınırlar
 
 ```powershell
-dotnet build .\tests\KlasorGecis.Tests\KlasorGecis.Tests.csproj -c Release
-dotnet run --project .\tests\KlasorGecis.Tests\KlasorGecis.Tests.csproj -c Release --no-build
+dotnet build .\tests\HopFolder.Tests\HopFolder.Tests.csproj -c Release
+dotnet run --project .\tests\HopFolder.Tests\HopFolder.Tests.csproj -c Release --no-build
 ```
 
-Yalnız bazı kural grupları için `KLASORGECIS_TEST_GROUPS` (virgülle ayrılmış grup adları,
+Yalnız bazı kural grupları için `HOPFOLDER_TEST_GROUPS` (virgülle ayrılmış grup adları,
 ör. `DialogTests,FavoriteTests`) verilebilir; değişken tanımlı değilse hepsi çalışır.
 
-Canlı testler için çalışan Klasör Geçiş örneğini kapatın; aşağıdaki komutu ayrı
+Canlı testler için çalışan HopFolder örneğini kapatın; aşağıdaki komutu ayrı
 çalıştırın. Test fareyi ve odağı kullanır, kontrollü Explorer pencereleri oluşturur.
 Canlı test gruplarını aynı anda çalıştırmayın.
 
 ```powershell
-$test = '.\tests\KlasorGecis.Tests\bin\Release\net10.0-windows\KlasorGecis.Tests.exe'
+$test = '.\tests\HopFolder.Tests\bin\Release\net10.0-windows\HopFolder.Tests.exe'
 Start-Process -FilePath $test -ArgumentList '--source-suite --out verification\sources.json' -Wait
 ```
 
@@ -144,7 +147,8 @@ ve gizli bilgileri paylaşmadan önce çıkarın.
 
 ## Gizlilik, veri ve lisans
 
-Tercihler `%LOCALAPPDATA%\KlasorGecis` altında saklanır. İzin verilirse son
+Tercihler `%LOCALAPPDATA%\HopFolder` altında saklanır. v0.6.0 veya öncesini (Klasör Geçiş) kullanmış olanlarda
+`%LOCALAPPDATA%\KlasorGecis` klasörü kullanılmaya devam eder; dosyalar taşınmaz. İzin verilirse son
 klasörler, ilgili uygulama kimliği ve zaman bilgisi kaydedilir; dosya adları ve yazılan metinler geçmişe
 eklenmez. Tanılama kaydı da bu klasördedir.
 
@@ -154,7 +158,7 @@ Bu projenin kaynak kodu [MIT lisansı](../LICENSE) ile sunulur.
 .NET ve derleme araçlarının lisansları kendi bileşenlerine aittir.
 Katkılar ve hata bildirimleri memnuniyetle karşılanır.
 
-[Hata bildirin veya geliştirme önerin](https://github.com/inceof/klasor-gecis/issues). Uygulama ve Windows sürümünü, hedef programı, arayüz dilini, beklediğiniz davranışı ve tekrar adımlarını belirtin. Pull request açıklamasında değişikliği ve ilgili doğrulamayı yazın.
+[Hata bildirin veya geliştirme önerin](https://github.com/inceof/hopfolder/issues). Uygulama ve Windows sürümünü, hedef programı, arayüz dilini, beklediğiniz davranışı ve tekrar adımlarını belirtin. Pull request açıklamasında değişikliği ve ilgili doğrulamayı yazın.
 
 Dağıtımlardaki `LICENSE`, `THIRD-PARTY-NOTICES.md` ve `licenses/` dosyalarını taşınabilir EXE ile birlikte saklayın.
 

@@ -1,97 +1,95 @@
-<p align="center">
-  <img src="docs/images/social-preview.png" alt="Klasör Geçiş: açık klasörünüz tek kısayol uzağınızda" width="100%">
-</p>
+<h1 align="center">
+  <img src="docs/images/icon.png" alt="" width="72"><br>
+  HopFolder
+</h1>
 
-<h1 align="center">Klasör Geçiş</h1>
-
-<p align="center"><a href="README.md">English</a> · <strong>Türkçe</strong></p>
-
-<p align="center"><strong>Zaten açık olan klasörünüze, Aç ve Kaydet pencerelerinden tek hamlede geçin.</strong><br>
-Aynı klasör yolunu ikinci kez aramaktan kurtaran küçük bir Windows aracı.</p>
+<p align="center"><strong>Klasörünüz zaten açık. Farklı Kaydet penceresinden tek hamlede ona geçin.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/inceof/klasor-gecis/releases/tag/v0.6.0"><img src="https://img.shields.io/badge/%C4%B0ndir-v0.6.0%20%C3%96n%20s%C3%BCr%C3%BCm-008c76?style=for-the-badge" alt="v0.6.0 ön sürümünü indir"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Lisans-MIT-4b5563?style=for-the-badge" alt="MIT lisansı"></a>
-  <img src="https://img.shields.io/badge/Windows-x64-0078d4?style=for-the-badge" alt="Windows x64">
+HopFolder, Windows için küçük ve ücretsiz bir programdır. Aç ya da Kaydet penceresi yanlış yerde açılınca<br>
+<kbd>Ctrl</kbd>+<kbd>G</kbd>'ye basın; pencere, Dosya Gezgini'nde açık olan klasörünüze geçer.
 </p>
 
 <p align="center">
-  <a href="#nasıl-çalışır">Nasıl çalışır</a> ·
-  <a href="#download-tr">İndir</a> ·
-  <a href="#özellikler">Özellikler</a> ·
-  <a href="#hızlı-başlangıç">Hızlı başlangıç</a> ·
-  <a href="docs/TECHNICAL.md#türkçe">Teknik rehber</a>
+  <a href="https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe"><img src="https://img.shields.io/badge/Windows_i%C3%A7in_indir-v0.7.0_%C3%B6n_s%C3%BCr%C3%BCm-008c76?style=for-the-badge" alt="HopFolder v0.7.0 ön sürümünü Windows için indir"></a>
 </p>
 
-## Nasıl çalışır
-
-Proje klasörünüz Dosya Gezgini'nde açık. Başka bir uygulamaya geçip **Farklı Kaydet**'i seçiyorsunuz ve pencere bambaşka bir klasörde açılıyor.
-
-**Ctrl+G**'ye basın ya da Klasör Geçiş'in pencereye eklediği klasör satırının ilk düğmesine tıklayın. Pencere doğrudan Dosya Gezgini'ndeki klasörünüze geçer, yazdığınız dosya adı yerinde kalır.
+<p align="center">Evde ve işte ücretsiz · Açık kaynak · Yönetici izni gerekmez · <a href="README.md">English</a></p>
 
 <p align="center">
-  <img src="docs/images/demo-tr.gif" alt="Dört adım: klasör Dosya Gezgini'nde açık, Farklı Kaydet İndirilenler'de açılıyor, Ctrl+G'ye basılıyor, pencere Dosya Gezgini'ndeki klasörü gösteriyor" width="100%">
+  <img src="docs/images/demo-tr.gif" alt="Ekran kaydı: Dosya Gezgini'nde bir klasör açık, Farklı Kaydet penceresi başka bir klasörde açılıyor, Ctrl+G onu açık klasöre götürüyor ve dosya adı yerinde kalıyor" width="100%">
 </p>
 
-<p align="center"><em>Temsili çizimdir; ekran kaydı değildir.</em></p>
+<p align="center"><sub>Örnek klasörlerle alınmış gerçek ekran kaydıdır; açıklamalar sonradan eklendi.</sub></p>
+
+## Ne işe yarar
+
+Bir proje klasöründe çalışıyorsunuz. Başka bir programda dosya kaydedeceksiniz ve Farklı Kaydet penceresi Belgeler'de açılıyor. Aynı klasörlere yeniden tek tek giriyorsunuz; üstelik günde birkaç kez.
+
+HopFolder bu pencereye küçük bir satır ekler. Tek tıkla ya da <kbd>Ctrl</kbd>+<kbd>G</kbd> ile doğru klasöre geçersiniz. Yazdığınız dosya adı yerinde kalır.
+
+<p align="center">
+  <img src="docs/images/bar-tr.png" alt="Farklı Kaydet penceresinin altında üç klasörlü HopFolder satırı ve açık menüsü" width="100%">
+</p>
+
+- **Üç klasör, tek tık uzağınızda.** Dosya Gezgini'nde son baktığınız klasör, açık olan bir başka klasör ya da sekme ve ilk favoriniz.
+- **Geri kalanı tek menüde.** Diğer açık klasörler ve sekmeler, favorileriniz ve bu özelliği etkinleştirdiyseniz son klasörler.
+- **Geri dön.** Geçişten sonra tek düğme, pencereyi önceki klasörüne götürür.
+- **Dosya Gezgini kapalıyken de çalışır.** Ayarlar'dan favori ekleyin; satırda görünürler, tıklayıp geçersiniz.
+- **İsterseniz otomatik.** Dosya Gezgini'nde bir klasöre bakıp 30 saniye içinde doğrudan geri dönün, pencere o klasöre geçmiş olsun. Siz açana kadar kapalıdır.
+- **Size uyar.** Açık ve koyu mod, kendi kısayolunuz ve altı dil: English, Türkçe, 中文（简体）, हिन्दी, Español, العربية.
 
 <a name="download-tr"></a>
 
 ## İndir
 
-**v0.6.0 · Herkese açık ön sürüm · Windows x64**
-
-| Seçenek | Bağlantı |
+| | |
 | --- | --- |
-| Kurulum: yalnızca sizin kullanıcı hesabınıza kurulur, yönetici izni gerektirmez | [Kurulum EXE'sini indir](https://github.com/inceof/klasor-gecis/releases/download/v0.6.0/KlasorGecis_Setup_0.6.0_x64.exe) |
-| Taşınabilir: bütün dosyaları çıkarın, `KlasorGecis.exe` dosyasını çalıştırın | [Taşınabilir ZIP'i indir](https://github.com/inceof/klasor-gecis/releases/download/v0.6.0/KlasorGecis-0.6.0-win-x64-portable.zip) |
-| Sürüm notları ve SHA-256 özetleri | [Sürümü görüntüle](https://github.com/inceof/klasor-gecis/releases/tag/v0.6.0) |
+| **Kurulum** (önerilen) | [HopFolder_Setup_0.7.0_x64.exe](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe) |
+| **Taşınabilir**: bütün dosyaları çıkarın, `HopFolder.exe` dosyasını çalıştırın | [HopFolder-0.7.0-win-x64-portable.zip](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder-0.7.0-win-x64-portable.zip) |
 
-.NET çalışma zamanı pakete dahildir; ayrıca bir şey kurmanız gerekmez. Ön sürüm dosyaları **dijital olarak imzalanmamıştır**; yayımlanan [SHA-256 özetleriyle](https://github.com/inceof/klasor-gecis/releases/download/v0.6.0/SHA256SUMS.txt) doğrulayın ve paketteki lisans dosyalarını saklayın. İmzasız oldukları için çalıştırırken Windows SmartScreen uyarı gösterebilir.
+64 bit Windows 10 ve 11 içindir; şimdiye kadar Windows 11'de denendi. Ayrıca bir şey kurmanız gerekmez.
 
-## Özellikler
+**Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir.** HopFolder henüz dijital olarak imzalı değil; bu yüzden Windows, programın yayımcısını tanımıyor. Dosyayı bu sayfadan indirdiyseniz **Ek bilgi**'yi, sonra **Yine de çalıştır**'ı seçin. İsterseniz önce dosyayı yayımlanan [SHA-256 sağlama değerleriyle](https://github.com/inceof/hopfolder/releases/download/v0.7.0/SHA256SUMS.txt) karşılaştırın ya da [kendiniz derleyin](docs/TECHNICAL.md#türkçe).
 
-<p align="center">
-  <img src="docs/images/menu-tr.png" alt="Üç klasörlü satır ve açık menüsü: diğer açık klasörler, bir sekme, favoriler ve son klasörler" width="100%">
-</p>
+## İlk adımlar
 
-<p align="center"><em>Temsili çizimdir; ekran görüntüsü değildir.</em></p>
+1. HopFolder'ı çalıştırın. Simgesi saatin yanında, bazen **^** okunun arkasında durur.
+2. Dosya Gezgini'nde bir klasör açın.
+3. Herhangi bir programda **Farklı Kaydet** ya da **Aç** deyin.
+4. <kbd>Ctrl</kbd>+<kbd>G</kbd>'ye basın ya da satırdaki bir klasöre tıklayın.
 
-- **Tek kısayol.** Aç ya da Kaydet penceresinde Ctrl+G'ye basın, Dosya Gezgini'nde son baktığınız klasöre geçin.
-- **Üç klasör, tek tık uzağınızda.** Satırda o klasör, açık olan bir başka klasör ya da sekme ve ilk favoriniz durur.
-- **Geri kalanı tek menüde.** Ok düğmesine tıklayınca diğer açık klasörler ve sekmeler, favoriler ve Ayarlar'dan açtıysanız son klasörler listelenir.
-- **Geri dön.** Geçişten sonra tek düğme, pencereyi önceki klasörüne götürür.
-- **Favoriler sizin düzeninizde.** Ayarlar'da ekleyin, adını değiştirin, sıralayın. Dosya Gezgini kapalıyken de çalışırlar.
-- **Dosya adınız korunur.** Geçiş, dosya adını, dosya türünü ve klavye odağını koruyacak biçimde tasarlandı.
-- **Size göre ayarlanır.** Kısayolu değiştirin, Dosya Gezgini'nden dönünce otomatik geçişi açın ya da Windows ile başlatın. Renkler Windows'un açık veya koyu moduna uyar.
-- **Gizlilik önce gelir.** Klasör geçmişi siz açana kadar kapalıdır, bilgisayarınızda kalır ve Ayarlar'dan temizlenir.
-- **Altı dil.** English, Türkçe, 中文（简体）, हिन्दी, Español, العربية.
+Favori eklemek, kısayolu ya da dili değiştirmek için simgeye sağ tıklayıp **Ayarlar**'ı seçin.
 
-## Hızlı başlangıç
+## HopFolder, QuickSwitch, Listary: hangisi?
 
-1. Klasör Geçiş'i çalıştırın. Simgesi Windows bildirim alanında, bazen **^** okunun altında belirir.
-2. Gitmek istediğiniz klasörü Dosya Gezgini'nde açın.
-3. Herhangi bir uygulamada standart bir **Aç**, **Kaydet** ya da **Farklı Kaydet** penceresi açın.
-4. **Ctrl+G**'ye basın ya da klasör satırının ilk düğmesine tıklayın. Başka bir klasöre gitmek için satırdaki öteki klasörlere tıklayın; geri kalanı ok menüsündedir.
+Aynı sorunu çözen başka programlar da var; biri size daha uygun olabilir.
 
-Favorileri, dili ve kısayolu yönetmek için bildirim alanındaki simgeye sağ tıklayıp **Ayarlar**'ı seçin. Ctrl+G'yi başka bir uygulama kullanıyorsa oradan farklı bir kısayol belirleyin. Geçmiş ve otomatik geçiş başlangıçta kapalıdır.
+| | HopFolder | [QuickSwitch](https://github.com/JoyHak/QuickSwitch) | [Listary](https://www.listary.com/) |
+| --- | --- | --- | --- |
+| Klasör seçimi | Penceredeki satır ya da <kbd>Ctrl</kbd>+<kbd>G</kbd> | Menü, <kbd>Ctrl</kbd>+<kbd>Q</kbd> | Önerili arama kutusu, <kbd>Ctrl</kbd>+<kbd>G</kbd> |
+| Klasörleri nereden okur | Dosya Gezgini | Dosya Gezgini, Directory Opus, Total Commander, XYplorer | Dosya Gezgini, Directory Opus, Total Commander, XYplorer ve başkaları |
+| Ayrıca | Geri dönme düğmesi | Sabitlenen ve panodaki klasörler, çok sayıda seçenek | Dosya arama ve program başlatma |
+| Lisans | Ücretsiz, MIT | Ücretsiz, GPL-3.0 | Kişisel kullanımda ücretsiz, işte ücretli |
+
+Üçünde de favoriler ve otomatik geçiş var. Başka bir dosya yöneticisi kullanıyorsanız **QuickSwitch** ya da **Listary**'yi, bütün dosyalarınızda arama da yapmak istiyorsanız **Listary**'yi seçin. Dosya Gezgini kullanıyor ve klasörlerinizi menüsüz, aramasız, göz önünde istiyorsanız **HopFolder** size göre.
+
+<sub>Bilgiler Aralık 2026'da projelerin kendi sayfalarından alındı. Değişen bir şey varsa <a href="https://github.com/inceof/hopfolder/issues">bize yazın</a>.</sub>
 
 ## Bilmeniz gerekenler
 
-- **Nerede çalışır.** Standart Windows Aç, Kaydet ve Klasör Seç pencerelerinde. Uygulamaya özel dosya seçiciler, yönetici olarak çalışan uygulamalar, ağ paylaşımları ve farklı ölçekli çoklu ekranlar farklı davranabilir.
-- **Ön sürüm.** Bu bir ön sürümdür; bütünüyle doğrulanmış kararlı bir sürüm değildir.
-- **Verileriniz.** Tercihler ve tanılama kayıtları bilgisayarınızda saklanır. Geçmişi açarsanız klasör yolları, kullandığınız uygulama ve zaman kaydedilir.
+- **Bu bir ön sürüm.** Windows'un standart Aç, Kaydet ve Klasör Seç pencerelerinde çalışır. Bazı programlar kendi dosya penceresini çizer; HopFolder orada görünmez.
+- **Yönetici olarak çalışan programlar** için HopFolder'ın da yönetici olarak çalışması gerekir. Ayarlar'dan böyle yeniden başlatabilirsiniz.
+- **Henüz yeterince denenmedi:** Türkçe dışındaki Windows, yönetici olarak çalışan programlar, ağ klasörleri ve farklı ölçekli birden çok ekran.
+- **Verileriniz bilgisayarınızda kalır.** HopFolder internete bağlanmaz. Son klasörler geçmişi siz açana kadar kapalıdır; Ayarlar'dan temizleyebilirsiniz.
+- **0.6.0 sürümüne kadar adı Klasör Geçiş'ti.** HopFolder'ı üzerine kurun; favorileriniz ve ayarlarınız kalır.
 
-Derleme, testler, doğrulama sınırları ve yerel veriler [teknik rehberde](docs/TECHNICAL.md#türkçe) ayrıntılı anlatılır.
+## Yardım ve katkı
 
-## Katkı
+[Sorun bildirin ya da öneride bulunun](https://github.com/inceof/hopfolder/issues). Windows sürümünüzü ve kullandığınız programı yazın, ekran görüntülerinden özel klasör adlarını çıkarın.
 
-Klasör Geçiş açık kaynaklıdır; C#, .NET 10 ve WinForms ile geliştirilmiştir.
+HopFolder, .NET 10 ve WinForms ile C# dilinde yazıldı. Derleme, testler ve yerel veriler [teknik rehberde](docs/TECHNICAL.md#türkçe) anlatılır.
 
-[Hata bildir ya da özellik öner](https://github.com/inceof/klasor-gecis/issues) · [Derleme ve test](docs/TECHNICAL.md#türkçe) · [GitHub Actions](https://github.com/inceof/klasor-gecis/actions)
+HopFolder size zaman kazandırıyorsa yıldız vermeniz başkalarının da onu bulmasını kolaylaştırır.
 
-Sorun bildirirken Windows sürümünüzü, kullandığınız uygulamayı ve sorunu yeniden oluşturan adımları yazın. Ekran görüntülerinden ve kayıtlardan özel yolları ve gizli bilgileri çıkarın.
-
-Klasör Geçiş size zaman kazandırıyorsa depoya yıldız vermeniz başkalarının da bulmasını kolaylaştırır.
-
-**Lisans:** [MIT](LICENSE). Pakete dahil bileşenler kendi lisanslarına tabidir: [üçüncü taraf bildirimleri](THIRD-PARTY-NOTICES.md).
+[MIT lisansı](LICENSE) · [Üçüncü taraf lisansları](THIRD-PARTY-NOTICES.md)
