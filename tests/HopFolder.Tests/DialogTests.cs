@@ -12,8 +12,50 @@ internal static class DialogTests
         Previous(check);
         FolderPickers(check);
         BackgroundTabs(check);
+        Named(check);
     }
 
+    private static void Named(Action<string, Func<bool>> check)
+    {
+        check("a folder that a dialog shows by name only is recognized", () => WithDialog(dialog =>
+        {
+            string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), desktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            NamedFolders.Load();
+            var target = DialogTarget.Detect(dialog.Handle)!;
+            foreach (string path in new[] { documents, desktop })
+            {
+                dialog.Folder = ShellName(path);
+                if (!string.Equals(target.CurrentFolder(), path, StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            dialog.Folder = "Kitaplıklar\\" + ShellName(documents); if (target.CurrentFolder() is not null) return false;
+            dialog.Folder = "Çınar Ağı"; if (target.CurrentFolder() is not null) return false;
+            dialog.Folder = After; return target.CurrentFolder() == After;
+        }));
+        check("a name shared by two folders is not guessed", () =>
+        {
+            (string, string)[] all = [("Belgeler", Before), ("Belgeler", After), ("Müzikler", After), ("Müzikler", After.ToLowerInvariant())];
+            return NamedFolders.Find("Belgeler", all) is null && NamedFolders.Find("Müzikler", all) == After && NamedFolders.Find("belgeler", all) is null && NamedFolders.Find("", all) is null;
+        });
+        check("a filename box taken off for a moment is not a closed dialog, a destroyed one is", () => WithDialog(dialog =>
+        {
+            nint name = dialog.Add("Edit", dialog.Handle, 1148);
+            var target = DialogTarget.Detect(dialog.Handle)!;
+            if (target.FilenameEdit != name || !target.IsCurrent(false)) return false;
+            SetParent(name, 0); if (target.IsCurrent(false) || !target.IsRearranging(false)) return false;
+            SetParent(name, dialog.Handle); if (!target.IsCurrent(false)) return false;
+            DestroyWindow(name); return !target.IsCurrent(false) && !target.IsRearranging(false);
+        }));
+    }
+    private static string ShellName(string path) { var info = new FILEINFO(); SHGetFileInfo(path, 0, ref info, Marshal.SizeOf<FILEINFO>(), 0x200); return info.Name; }
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] private struct FILEINFO
+    {
+        public nint Icon; public int Index; public uint Attributes;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)] public string Name;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 80)] public string Type;
+    }
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)] private static extern nint SHGetFileInfo(string path, uint attributes, ref FILEINFO info, int size, uint flags);
+    [DllImport("user32.dll")] private static extern nint SetParent(nint window, nint parent);
+    [DllImport("user32.dll")] private static extern bool DestroyWindow(nint window);
 
     private static void BackgroundTabs(Action<string, Func<bool>> check)
     {

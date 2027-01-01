@@ -102,8 +102,9 @@ internal static class DialogNavigator
         while (timer.ElapsedMilliseconds < limitMs)
         {
             token.ThrowIfCancellationRequested();
-            if (!target.IsCurrent()) return false;
-            if (condition()) return true;
+            bool current = target.IsCurrent();
+            if (!current && !target.IsRearranging()) return false;
+            if (current && condition()) return true;
             await Task.Delay(20, token);
         }
         return false;

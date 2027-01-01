@@ -38,16 +38,25 @@ internal sealed record DialogTarget(nint Handle, uint ProcessId, uint ThreadId, 
         return created == 0 ? null : new(handle, pid, thread, created, address, filename, combo, folder);
     }
 
-    internal bool IsCurrent(bool requireForeground = true)
+    internal bool IsCurrent(bool requireForeground = true) => IsSameDialog(requireForeground) &&
+        // A dialog may recreate its filename control; a stale handle must be detected again.
+        (InputEdit == 0 || Native.IsChild(Handle, InputEdit));
+
+    /// <summary>
+    /// Windows takes the filename box off the dialog and puts the same box back, within about
+    /// ten milliseconds, when the next folder needs a different layout. That is not a closed dialog.
+    /// </summary>
+    internal bool IsRearranging(bool requireForeground = true) => IsSameDialog(requireForeground) &&
+        InputEdit != 0 && Native.IsWindow(InputEdit);
+
+    private bool IsSameDialog(bool requireForeground)
     {
         if (!Native.IsWindow(Handle) || !Native.IsWindowVisible(Handle) || !Native.IsWindowEnabled(Handle) ||
             Native.IsIconic(Handle) || Native.Class(Handle) != "#32770") return false;
         if (requireForeground && Native.GetForegroundWindow() != Handle) return false;
         var thread = Native.GetWindowThreadProcessId(Handle, out var pid);
         return thread == ThreadId && pid == ProcessId && Native.ProcessCreation(pid) == ProcessCreated &&
-               Native.IsChild(Handle, AddressRoot) && Native.Class(AddressRoot) == "Address Band Root" &&
-               // A dialog may recreate its filename control; a stale handle must be detected again.
-               (InputEdit == 0 || Native.IsChild(Handle, InputEdit));
+               Native.IsChild(Handle, AddressRoot) && Native.Class(AddressRoot) == "Address Band Root";
     }
 
     /// <summary>The box a person types into: the filename, or the folder name in a folder picker.</summary>
@@ -66,6 +75,7 @@ internal sealed record DialogTarget(nint Handle, uint ProcessId, uint ThreadId, 
             if (CoreRules.TryNormalizePath(title, out var raw)) return raw;
             var split = title.IndexOf(": ", StringComparison.Ordinal);
             if (split >= 0 && CoreRules.TryNormalizePath(title[(split + 2)..], out var p)) return p;
+            if (NamedFolders.Find(split >= 0 ? title[(split + 2)..] : title) is { } named) return named;
         }
         return null;
     }

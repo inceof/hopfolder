@@ -103,6 +103,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         }, 0);
         _timer.Tick += (_, _) => Reconcile();
         _timer.Start();
+        NamedFolders.Refresh();
         Diagnostics.Write("started", "version=" + typeof(FolderAppContext).Assembly.GetName().Version + "; elevated=" + StartupSettings.IsAdministrator() + "; hooks=" + _hooks.Count);
         Localizer.Changed += ReplaceMenus;
         AppTheme.Changed += ReplaceMenus;
@@ -329,13 +330,14 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         ShowProblem();
         if (_busy)
         {
-            if (_target is null || !_target.IsCurrent()) HideBar();
+            if (_target is null || (!_target.IsCurrent() && !_target.IsRearranging())) HideBar();
             else PositionBar();
             return;
         }
         if (_target is null || _target.Handle != foreground || !_target.IsCurrent())
         {
             _target = DialogTarget.Detect(foreground); _targetDetectedAt = _autoClock.ElapsedMilliseconds;
+            if (_target is not null) NamedFolders.Refresh();
             UnregisterShortcut();
         }
         else CompleteTarget();
@@ -610,7 +612,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
                 allowPointerMotion: autoIntent is null,
                 releaseKey: requested is null && autoIntent is null ? _shortcut.Binding.Key : 0);
             Diagnostics.Write("navigation", result.Code + "; trigger=" + (autoIntent is not null ? "automatic" : requested?.Origin.ToString() ?? "manual") +
-                "; filenamePreserved=" + result.FilenamePreserved + "; filterPreserved=" + result.FilterPreserved);
+                "; filenamePreserved=" + result.FilenamePreserved + "; filterPreserved=" + result.FilterPreserved + "; focus=" + result.Interaction);
             if (result.ActualFolder is { } actual) _previous.Remember(target, before, actual);
             if (!_disposed)
             {

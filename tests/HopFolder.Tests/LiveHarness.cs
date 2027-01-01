@@ -49,6 +49,13 @@ internal static class LiveHarness
                 Record("reject non-file form", DialogTarget.Detect(ordinary.Handle) is null, null);
             RunDialog(false, initial, destination);
             RunDialog(true, initial, destination);
+            if (args.Contains("--named"))
+            {
+                // Dialogs show these folders by name only; nothing is written to them.
+                NamedFolders.Load();
+                RunDialog(true, Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), destination);
+                RunDialog(false, initial, Environment.GetFolderPath(Environment.SpecialFolder.MyPictures));
+            }
         }
         catch (Exception e) { Record("harness exception", false, e.ToString()); }
         File.WriteAllText(output, JsonSerializer.Serialize(new { Utc = DateTimeOffset.UtcNow,
