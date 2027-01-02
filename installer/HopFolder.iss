@@ -7,6 +7,8 @@
 #define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 ; The app reads and writes the same value (StartupSettings.ValueName).
 #define RunValue "KlasorGecis"
+; The app holds this while it runs, whatever its version or folder (Program.cs).
+#define SessionMutex "Local\KlasorGecis.UserSession"
 #define RootDir AddBackslash(SourcePath) + ".."
 #define OutputFolder RootDir + "\release\setup"
 #ifndef PayloadDir
@@ -267,6 +269,31 @@ begin
   RemoveDir(OldGroup);
 end;
 
+var
+  WasRunning: Boolean;
+
+// Called before setup closes the program.
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  WasRunning := CheckForMutexes('{#SessionMutex}');
+  Result := '';
+end;
+
+// A silent upgrade, for example by winget, has no last page that offers to start the program.
+// Nothing is started when it was not running before, or when a copy that setup did not close still runs.
+procedure RestartProgram;
+var
+  Exe, Command, Options: String;
+  Code: Integer;
+begin
+  if not WizardSilent or not WasRunning or CheckForMutexes('{#SessionMutex}') then Exit;
+  Exe := ExpandConstant('{app}\{#AppFileName}');
+  if RegQueryStringValue(HKCU, '{#RunKey}', '{#RunValue}', Command) and OwnsStartupCommand(Command, Exe) then
+    Options := Trim(Copy(Command, Length(Exe) + 3, Length(Command)));
+  if not ExecAsOriginalUser(Exe, Options, '', SW_SHOWNORMAL, ewNoWait, Code) then
+    Log('The program could not be started again: ' + SysErrorMessage(Code));
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then OldShortcut := OwnsOldShortcut;
@@ -275,6 +302,7 @@ begin
     if OldShortcut then DeleteFile(OldShortcutPath);
     RenameStartupProgram;
     RemoveOldProgram;
+    RestartProgram;
   end;
 end;
 
