@@ -15,7 +15,7 @@ The installer language and saved application language are independent. Choose th
 ### Build and validation
 To build on Windows, install .NET SDK 10.0.300 and run `./build.ps1` in PowerShell.
 The current source targets .NET runtime **10.0.16** independently of that SDK.
-The v0.7.0, v0.6.0 and v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
+The v0.8.0, v0.7.0, v0.6.0 and v0.5.5 downloads contain the same runtime; the older v0.5.4 downloads contain **10.0.15** and v0.5.0 **10.0.8**.
 To validate a new local candidate without overwriting release files, use a new
 absolute direct child of the project's existing `verification` directory:
 
@@ -35,8 +35,10 @@ Custom file pickers, elevated targets, real network shares and mixed-DPI setups
 may behave differently. Controlled Windows Sandbox install/reinstall/uninstall
 and 0.4.0-to-0.5.0 upgrade checks passed; an upgrade from the published 0.5.0
 setup to 0.5.4 and from a running 0.5.4 to 0.5.5 passed as well,
-as did upgrades from a running 0.5.5 and a running 0.5.4 to 0.6.0, and from a running 0.6.0, 0.5.5 and 0.5.4 to 0.7.0. When the app
-is running, setup closes it, which can take about 30 seconds. The final notice-only 0.5.0 setup rebuild
+as did upgrades from a running 0.5.5 and a running 0.5.4 to 0.6.0, and from a running 0.6.0, 0.5.5 and 0.5.4 to 0.7.0
+and from a running 0.7.0, 0.6.0, 0.5.5 and 0.5.4 to 0.8.0. When the app
+is running, setup closes it, which can take about 30 seconds. From v0.8.0 on, a silent
+setup (`/VERYSILENT` or `/SILENT`) starts it again if it was running before. The final notice-only 0.5.0 setup rebuild
 was checked by extracting and matching its files. Visual installer, physical
 device/accessibility and native-speaker translation review remain unvalidated. See the Turkish development
 instructions below for test commands. Source code is [MIT licensed](../LICENSE);
@@ -69,6 +71,8 @@ for startup and do not preserve an explicit profile there.
 
 Preferences and diagnostic logs are stored locally in `%LOCALAPPDATA%\HopFolder` (`%LOCALAPPDATA%\KlasorGecis` for users of v0.6.0 or earlier). Folder history is optional and disabled by default. When enabled, it stores recently used folder paths, the associated application identity and timestamps. History can be cleared from Settings.
 
+From v0.8.0 on, the app asks GitHub at most once a day whether a newer release exists (`api.github.com/repos/inceof/hopfolder/releases`). This is its only internet access. The request contains the program name and no version, folder or user data; as with any connection, GitHub sees the IP address. A failed request is tried again after an hour or at the next start. Nothing is asked while the preference file cannot be read. The time and the newest version found are kept in `update.json` beside the preferences. A new version is announced once and offered in the tray menu and in Settings; the app only opens its download page and never downloads or installs anything. Turn it off in Settings > Tell me about new versions.
+
 Review logs and screenshots before attaching them to an issue; remove personal paths and confidential information.
 
 ### Development, feedback and license
@@ -92,7 +96,7 @@ Windows x64 ve **.NET SDK 10.0.300** gerekir (`global.json`). Proje klasöründe
 ```
 
 Güncel kaynak runtime hedefi **10.0.16**, derleme SDK'sı **10.0.300**'dür.
-v0.7.0, v0.6.0 ve v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
+v0.8.0, v0.7.0, v0.6.0 ve v0.5.5 indirmeleri aynı runtime'ı, eski v0.5.4 indirmeleri **10.0.15**, v0.5.0 indirmeleri **10.0.8** sürümünü içerir. Release dosyalarını koruyarak yerel aday üretmek için:
 
 ```powershell
 .\build.ps1 -CandidateRoot "$PWD\verification\K3-runtime-build-10.0.16 Example"
@@ -117,6 +121,7 @@ Kurulum dosyası için önce yukarıdaki EXE'yi derleyin; ardından **Inno Setup
 
 Derleyici farklı konumdaysa komuttaki ISCC.exe yolunu değiştirin.
 Setup `release\setup` altında oluşur; mevcut kullanıcıya kurulur.
+v0.8.0'dan itibaren sessiz kurulum (`/VERYSILENT` veya `/SILENT`), önceden çalışan programı yeniden açar.
 Derlenmiş EXE ve setup dosyaları kaynak deposunun dışında tutulur.
 
 ## Testler ve sınırlar
@@ -151,6 +156,8 @@ Tercihler `%LOCALAPPDATA%\HopFolder` altında saklanır. v0.6.0 veya öncesini (
 `%LOCALAPPDATA%\KlasorGecis` klasörü kullanılmaya devam eder; dosyalar taşınmaz. İzin verilirse son
 klasörler, ilgili uygulama kimliği ve zaman bilgisi kaydedilir; dosya adları ve yazılan metinler geçmişe
 eklenmez. Tanılama kaydı da bu klasördedir.
+
+v0.8.0'dan itibaren uygulama günde en çok bir kez GitHub'a yeni sürüm olup olmadığını sorar (`api.github.com/repos/inceof/hopfolder/releases`). Tek internet erişimi budur. İstekte yalnız program adı bulunur; sürüm, klasör ve kullanıcı bilgisi yoktur. Her bağlantıda olduğu gibi GitHub IP adresini görür. Başarısız istek bir saat sonra ya da sonraki açılışta yinelenir. Tercih dosyası okunamıyorsa hiç sorulmaz. Son denetim zamanı ve bulunan sürüm, tercihlerin yanındaki `update.json` dosyasındadır. Yeni sürüm bir kez bildirilir, simge menüsünde ve Ayarlar'da sunulur; uygulama yalnız indirme sayfasını açar, hiçbir şey indirmez ve kurmaz. Ayarlar > Yeni sürüm çıkınca haber ver ile kapatılır.
 
 Geçmiş varsayılan olarak kapalıdır ve Ayarlar'dan temizlenebilir. Günlük veya ekran görüntüsü paylaşmadan önce kişisel yolları ve gizli bilgileri çıkarın.
 

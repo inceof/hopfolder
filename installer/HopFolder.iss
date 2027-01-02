@@ -1,5 +1,5 @@
 #define AppName "HopFolder"
-#define AppVersion "0.7.0"
+#define AppVersion "0.8.0"
 #define AppFileName "HopFolder.exe"
 ; Names used up to 0.6.0. An upgrade replaces what an earlier setup created under them.
 #define OldName "Klasör Geçiş"

@@ -11,7 +11,7 @@ HopFolder, Windows için küçük ve ücretsiz bir programdır. Aç ya da Kaydet
 </p>
 
 <p align="center">
-  <a href="https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe"><img src="https://img.shields.io/badge/Windows_i%C3%A7in_indir-v0.7.0_%C3%B6n_s%C3%BCr%C3%BCm-008c76?style=for-the-badge" alt="HopFolder v0.7.0 ön sürümünü Windows için indir"></a>
+  <a href="https://github.com/inceof/hopfolder/releases/download/v0.8.0/HopFolder_Setup_0.8.0_x64.exe"><img src="https://img.shields.io/badge/Windows_i%C3%A7in_indir-v0.8.0_%C3%B6n_s%C3%BCr%C3%BCm-008c76?style=for-the-badge" alt="HopFolder v0.8.0 ön sürümünü Windows için indir"></a>
 </p>
 
 <p align="center">Evde ve işte ücretsiz · Açık kaynak · Yönetici izni gerekmez · <a href="README.md">English</a></p>
@@ -45,12 +45,12 @@ HopFolder bu pencereye küçük bir satır ekler. Tek tıkla ya da <kbd>Ctrl</kb
 
 | | |
 | --- | --- |
-| **Kurulum** (önerilen) | [HopFolder_Setup_0.7.0_x64.exe](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe) |
-| **Taşınabilir**: bütün dosyaları çıkarın, `HopFolder.exe` dosyasını çalıştırın | [HopFolder-0.7.0-win-x64-portable.zip](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder-0.7.0-win-x64-portable.zip) |
+| **Kurulum** (önerilen) | [HopFolder_Setup_0.8.0_x64.exe](https://github.com/inceof/hopfolder/releases/download/v0.8.0/HopFolder_Setup_0.8.0_x64.exe) |
+| **Taşınabilir**: bütün dosyaları çıkarın, `HopFolder.exe` dosyasını çalıştırın | [HopFolder-0.8.0-win-x64-portable.zip](https://github.com/inceof/hopfolder/releases/download/v0.8.0/HopFolder-0.8.0-win-x64-portable.zip) |
 
 64 bit Windows 10 ve 11 içindir; şimdiye kadar Windows 11'de denendi. Ayrıca bir şey kurmanız gerekmez.
 
-**Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir.** HopFolder henüz dijital olarak imzalı değil; bu yüzden Windows, programın yayımcısını tanımıyor. Dosyayı bu sayfadan indirdiyseniz **Ek bilgi**'yi, sonra **Yine de çalıştır**'ı seçin. İsterseniz önce dosyayı yayımlanan [SHA-256 sağlama değerleriyle](https://github.com/inceof/hopfolder/releases/download/v0.7.0/SHA256SUMS.txt) karşılaştırın ya da [kendiniz derleyin](docs/TECHNICAL.md#türkçe).
+**Windows mavi bir “Windows kişisel bilgisayarınızı korudu” uyarısı gösterebilir.** HopFolder henüz dijital olarak imzalı değil; bu yüzden Windows, programın yayımcısını tanımıyor. Dosyayı bu sayfadan indirdiyseniz **Ek bilgi**'yi, sonra **Yine de çalıştır**'ı seçin. İsterseniz önce dosyayı yayımlanan [SHA-256 sağlama değerleriyle](https://github.com/inceof/hopfolder/releases/download/v0.8.0/SHA256SUMS.txt) karşılaştırın ya da [kendiniz derleyin](docs/TECHNICAL.md#türkçe).
 
 ## İlk adımlar
 
@@ -81,7 +81,7 @@ Aynı sorunu çözen başka programlar da var; biri size daha uygun olabilir.
 - **Bu bir ön sürüm.** Windows'un standart Aç, Kaydet ve Klasör Seç pencerelerinde çalışır. Bazı programlar kendi dosya penceresini çizer; HopFolder orada görünmez.
 - **Yönetici olarak çalışan programlar** için HopFolder'ın da yönetici olarak çalışması gerekir. Ayarlar'dan böyle yeniden başlatabilirsiniz.
 - **Henüz yeterince denenmedi:** Türkçe dışındaki Windows, yönetici olarak çalışan programlar, ağ klasörleri ve farklı ölçekli birden çok ekran.
-- **Verileriniz bilgisayarınızda kalır.** HopFolder internete bağlanmaz. Son klasörler geçmişi siz açana kadar kapalıdır; Ayarlar'dan temizleyebilirsiniz.
+- **Verileriniz bilgisayarınızda kalır.** HopFolder internete yalnız bir iş için bağlanır: günde bir kez GitHub'a yeni sürüm olup olmadığını sorar. Siz ve klasörleriniz hakkında bir şey göndermez; Ayarlar'dan kapatabilirsiniz. Son klasörler geçmişi siz açana kadar kapalıdır; Ayarlar'dan temizleyebilirsiniz.
 - **0.6.0 sürümüne kadar adı Klasör Geçiş'ti.** HopFolder'ı üzerine kurun; favorileriniz ve ayarlarınız kalır.
 
 ## Yardım ve katkı

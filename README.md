@@ -11,7 +11,7 @@ press <kbd>Ctrl</kbd>+<kbd>G</kbd> and it goes to the folder you have open in Fi
 </p>
 
 <p align="center">
-  <a href="https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-v0.7.0_preview-008c76?style=for-the-badge" alt="Download HopFolder v0.7.0 preview for Windows"></a>
+  <a href="https://github.com/inceof/hopfolder/releases/download/v0.8.0/HopFolder_Setup_0.8.0_x64.exe"><img src="https://img.shields.io/badge/Download_for_Windows-v0.8.0_preview-008c76?style=for-the-badge" alt="Download HopFolder v0.8.0 preview for Windows"></a>
 </p>
 
 <p align="center">Free at home and at work · Open source · No administrator rights · <a href="README.tr.md">Türkçe</a></p>
@@ -43,12 +43,12 @@ HopFolder adds a small bar to that window. One click, or <kbd>Ctrl</kbd>+<kbd>G<
 
 | | |
 | --- | --- |
-| **Installer** (recommended) | [HopFolder_Setup_0.7.0_x64.exe](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder_Setup_0.7.0_x64.exe) |
-| **Portable**: extract all files, then run `HopFolder.exe` | [HopFolder-0.7.0-win-x64-portable.zip](https://github.com/inceof/hopfolder/releases/download/v0.7.0/HopFolder-0.7.0-win-x64-portable.zip) |
+| **Installer** (recommended) | [HopFolder_Setup_0.8.0_x64.exe](https://github.com/inceof/hopfolder/releases/download/v0.8.0/HopFolder_Setup_0.8.0_x64.exe) |
+| **Portable**: extract all files, then run `HopFolder.exe` | [HopFolder-0.8.0-win-x64-portable.zip](https://github.com/inceof/hopfolder/releases/download/v0.8.0/HopFolder-0.8.0-win-x64-portable.zip) |
 
 For 64-bit Windows 10 and 11; so far tested on Windows 11. Nothing else to install.
 
-**Windows may show a blue “Windows protected your PC” warning.** HopFolder is not code-signed yet, so Windows does not know the publisher. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare the file with the published [checksums](https://github.com/inceof/hopfolder/releases/download/v0.7.0/SHA256SUMS.txt) first, or [build it yourself](docs/TECHNICAL.md).
+**Windows may show a blue “Windows protected your PC” warning.** HopFolder is not code-signed yet, so Windows does not know the publisher. If you downloaded it from this page, choose **More info**, then **Run anyway**. You can compare the file with the published [checksums](https://github.com/inceof/hopfolder/releases/download/v0.8.0/SHA256SUMS.txt) first, or [build it yourself](docs/TECHNICAL.md).
 
 ## First steps
 
@@ -79,7 +79,7 @@ All three have favorites and can switch automatically. Choose **QuickSwitch** or
 - **It is a preview.** It works in the standard Open, Save and Select Folder windows of Windows. Some apps draw their own file window, and HopFolder does not appear there.
 - **Apps running as administrator** need HopFolder to run as administrator too. You can restart it that way in Settings.
 - **Not tested enough yet:** Windows in a language other than Turkish, apps running as administrator, network folders and several monitors with different scaling.
-- **Your data stays on your PC.** HopFolder does not connect to the internet. The history of recent folders is off until you turn it on, and you can clear it in Settings.
+- **Your data stays on your PC.** HopFolder goes online for one thing only: once a day it asks GitHub whether there is a new version. It sends nothing about you or your folders, and you can turn it off in Settings. The history of recent folders is off until you turn it on, and you can clear it in Settings.
 - **It was called Klasör Geçiş** up to version 0.6.0. Install HopFolder over it; your favorites and settings stay.
 
 ## Help and contributing

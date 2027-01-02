@@ -9,7 +9,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <AssemblyName>HopFolder</AssemblyName>
     <RootNamespace>HopFolder</RootNamespace>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <Description>Jump to your open folder in any Open or Save window</Description>
     <PublishTrimmed>false</PublishTrimmed>
     <RuntimeFrameworkVersion>10.0.16</RuntimeFrameworkVersion>
