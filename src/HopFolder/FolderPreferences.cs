@@ -11,6 +11,7 @@ internal sealed record FolderPreferences
     public string Language { get; init; } = "tr";
     public bool AutoSwitchEnabled { get; init; }
     public bool HistoryEnabled { get; init; }
+    public bool UpdateCheckEnabled { get; init; } = true;
     public FavoriteFolder[] Favorites { get; init; } = [];
     public RecentFolder[] Recent { get; init; } = [];
 }
@@ -25,6 +26,8 @@ internal sealed class PreferencesStore
     private readonly bool readOnly;
     private long epoch;
     internal string? Error { get; private set; }
+    /// <summary>False when the file exists but its choices are unknown.</summary>
+    internal bool Readable => !readOnly;
     internal long HistoryEpoch { get { lock (gate) return epoch; } }
     internal FolderPreferences Current { get { lock (gate) return state with { Favorites = state.Favorites.ToArray(), Recent = state.Recent.ToArray() }; } }
 
@@ -54,6 +57,7 @@ internal sealed class PreferencesStore
         if (!Localizer.IsSupported(code)) { error = Localizer.T("Seçilen dil desteklenmiyor."); return false; }
         return Update(s => s with { Language = code }, false, out error);
     }
+    internal bool SetUpdateCheck(bool enabled, out string? error) => Update(s => s with { UpdateCheckEnabled = enabled }, false, out error);
     internal bool SetHistory(bool enabled, out string? error) => Update(s => s with { HistoryEnabled = enabled }, true, out error);
     internal bool ClearHistory(out string? error) => Update(s => s with { Recent = [] }, true, out error);
     internal bool AddFavorite(string rawPath, string displayName, out string? error)

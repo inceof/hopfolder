@@ -2,7 +2,8 @@ namespace HopFolder;
 
 internal sealed record AppSettingsState(bool Enabled, bool Automatic, bool History, bool Startup,
     bool AutomaticAvailable, ShortcutBinding Shortcut, FavoriteFolder[] Favorites, int RecentCount,
-    FolderLocation? CurrentFolder, string? Warning, string Language = "tr");
+    FolderLocation? CurrentFolder, string? Warning, string Language = "tr",
+    bool UpdateCheck = true, Version? NewVersion = null);
 
 /// <summary>The existing application owns settings, persistence, and shortcut registration.</summary>
 internal interface IAppSettings
@@ -12,6 +13,8 @@ internal interface IAppSettings
     string? SetAutomatic(bool value);
     string? SetHistory(bool value);
     string? SetStartup(bool value);
+    string? SetUpdateCheck(bool value);
+    void OpenDownloadPage();
     string? SetShortcut(ShortcutBinding value);
     string? ClearHistory();
     string? AddCurrentFavorite();

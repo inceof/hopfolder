@@ -998,5 +998,61 @@
     "es": "{0} no responde",
     "ar": "{0} لا يستجيب",
     "tr": "{0} yanıt vermiyor"
+  },
+  "Yeni sürüm çıkınca haber ver": {
+    "en": "Tell me about new versions",
+    "zh-CN": "有新版本时通知我",
+    "hi": "नया संस्करण आने पर बताएँ",
+    "es": "Avisarme de las versiones nuevas",
+    "ar": "إعلامي بالإصدارات الجديدة",
+    "tr": "Yeni sürüm çıkınca haber ver"
+  },
+  "Her gün GitHub’a bakar. Sürümünüz: {0}": {
+    "en": "Checks GitHub once a day. Your version: {0}",
+    "zh-CN": "每天检查一次 GitHub。当前版本：{0}",
+    "hi": "रोज़ GitHub पर जाँचता है। संस्करण: {0}",
+    "es": "Consulta GitHub una vez al día. Su versión: {0}",
+    "ar": "يتحقق من GitHub مرة في اليوم. إصدارك: {0}",
+    "tr": "Her gün GitHub’a bakar. Sürümünüz: {0}"
+  },
+  "Sürümünüz: {0}": {
+    "en": "Your version: {0}",
+    "zh-CN": "当前版本：{0}",
+    "hi": "आपका संस्करण: {0}",
+    "es": "Su versión: {0}",
+    "ar": "إصدارك: {0}",
+    "tr": "Sürümünüz: {0}"
+  },
+  "HopFolder {0} çıktı.": {
+    "en": "HopFolder {0} is available.",
+    "zh-CN": "HopFolder {0} 已发布。",
+    "hi": "HopFolder {0} उपलब्ध है।",
+    "es": "HopFolder {0} está disponible.",
+    "ar": "HopFolder {0} متاح الآن.",
+    "tr": "HopFolder {0} çıktı."
+  },
+  "HopFolder {0} sürümünü indir": {
+    "en": "Download HopFolder {0}",
+    "zh-CN": "下载 HopFolder {0}",
+    "hi": "HopFolder {0} डाउनलोड करें",
+    "es": "Descargar HopFolder {0}",
+    "ar": "تنزيل HopFolder {0}",
+    "tr": "HopFolder {0} sürümünü indir"
+  },
+  "İndir": {
+    "en": "Download",
+    "zh-CN": "下载",
+    "hi": "डाउनलोड करें",
+    "es": "Descargar",
+    "ar": "تنزيل",
+    "tr": "İndir"
+  },
+  "İndirme sayfasını açmak için tıklayın.": {
+    "en": "Click to open the download page.",
+    "zh-CN": "点击打开下载页面。",
+    "hi": "डाउनलोड पेज खोलने के लिए क्लिक करें।",
+    "es": "Haga clic para abrir la página de descarga.",
+    "ar": "انقر لفتح صفحة التنزيل.",
+    "tr": "İndirme sayfasını açmak için tıklayın."
   }
 }

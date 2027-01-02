@@ -84,7 +84,7 @@ void CoreTests(Action<string, Func<bool>> check)
 // processes: HOPFOLDER_TEST_GROUPS=FeatureTests,NativeUiTests
 var groups = new (string Name, Action<Action<string, Func<bool>>> Run)[]
 {
-    ("CoreTests", CoreTests), ("FeatureTests", FeatureTests.Run), ("FirstRunTests", FirstRunTests.Run), ("StartupTests", StartupTests.Run), ("InteractionTests", InteractionTests.Run),
+    ("CoreTests", CoreTests), ("FeatureTests", FeatureTests.Run), ("FirstRunTests", FirstRunTests.Run), ("UpdateTests", UpdateTests.Run), ("StartupTests", StartupTests.Run), ("InteractionTests", InteractionTests.Run),
     ("PreferencesTests", PreferencesTests.Run), ("FavoriteTests", FavoriteTests.Run), ("DialogTests", DialogTests.Run), ("RowTests", RowTests.Run), ("AutoSwitchTests", AutoSwitchTests.Run), ("FolderRequestTests", FolderRequestTests.Run), ("RefreshPolicyTests", RefreshPolicyTests.Run),
     ("NativeUiTests", NativeUiTests.Run), ("LocalizationTests", LocalizationTests.Run), ("ReliabilityTests", ReliabilityTests.Run)
 };

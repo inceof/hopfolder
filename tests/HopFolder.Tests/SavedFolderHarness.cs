@@ -259,7 +259,15 @@ internal static class SavedFolderHarness
                         string? historyReadError = null;
                         while (recoveryClock.ElapsedMilliseconds < 5000)
                         {
-                            var persisted = new PreferencesStore(Path.Combine(Path.GetDirectoryName(logPath)!, "folders.json"));
+                            // Read a copy: an open file here would keep the product from replacing it, and while it does the file can be missing.
+                            string copy = Path.Combine(Path.GetTempPath(), "hopfolder-read-" + Guid.NewGuid().ToString("N") + ".json");
+                            try
+                            {
+                                using var source = new FileStream(Path.Combine(Path.GetDirectoryName(logPath)!, "folders.json"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                                using var written = File.Create(copy); source.CopyTo(written);
+                            }
+                            catch (IOException) { await Task.Delay(30); continue; }
+                            var persisted = new PreferencesStore(copy); File.Delete(copy);
                             historyReadError = persisted.Error;
                             var recent = persisted.Current.Recent;
                             historyReady = historyReadError is null && recent.Any(r => r.Path == recoveryFolder && r.LastUsedUtc >= recoveryStartedUtc) &&

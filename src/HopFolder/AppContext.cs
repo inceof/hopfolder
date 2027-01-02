@@ -13,6 +13,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     private readonly NotifyIcon _tray;
     private ToolStripMenuItem _enabledMenu = null!;
     private ToolStripMenuItem _problemMenu = null!;
+    private ToolStripMenuItem _updateMenu = null!;
     private ToolStripSeparator _problemLine = null!;
     private readonly PreferencesStore _preferences;
     private readonly AutoSwitchPolicy _autoPolicy = new();
@@ -52,13 +53,19 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
     private bool _failureShown;
     private long _menuDismissed;
     private SettingsWindow? _settingsWindow;
+    private readonly UpdateCheck? _updates;
+    // The first check waits until signing in to Windows is over and the network is up.
+    private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 60_000 };
+    private bool _noticeIsUpdate;
+    internal Action<string> OpenPage = ShowInBrowser;
     private readonly StartupSettingAction _startupAction = new(StartupSettings.IsEnabled, value =>
     {
         bool saved = StartupSettings.SetEnabled(value, out var error); return (saved, error);
     });
 
-    internal FolderAppContext(string? settingsPath = null, IExplorerSource? source = null, bool firstRun = false)
+    internal FolderAppContext(string? settingsPath = null, IExplorerSource? source = null, bool firstRun = false, UpdateCheck? updates = null)
     {
+        _updates = updates;
         _source = source ?? new ExplorerSource();
         _ = _bar.Handle;
         _messages = new HotkeyWindow(id => { if (_shortcut?.Active == true && id == _shortcut.Id) Navigate(); }, QueueUpdate, DispatchUpdate);
@@ -86,8 +93,10 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         _tray = new NotifyIcon { Text = "HopFolder", Icon = MakeIcon(), Visible = true, ContextMenuStrip = menu };
         _tray.DoubleClick += (_, _) =>
         {
+            _noticeIsUpdate = false;
             _tray.ShowBalloonTip(3500, "HopFolder", Localizer.T("Explorer'da bir klasör açın. Aç / Kaydet penceresindeki klasör satırının ilk düğmesine tıklayın veya ") + _shortcut.Binding.DisplayText + Localizer.T(" kullanın."), ToolTipIcon.Info);
         };
+        _tray.BalloonTipClicked += (_, _) => { if (_noticeIsUpdate) OpenDownloadPage(); };
         _callback = OnWindowEvent;
         foreach (var range in new (uint Min, uint Max)[] { (3,3), (0x8001,0x8003), (0x800B,0x800B), (0x16,0x17) })
         {
@@ -103,6 +112,11 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         }, 0);
         _timer.Tick += (_, _) => Reconcile();
         _timer.Start();
+        if (_updates is not null)
+        {
+            _updateTimer.Tick += async (_, _) => { _updateTimer.Interval = 3_600_000; await CheckForUpdate(); };
+            _updateTimer.Start();
+        }
         NamedFolders.Refresh();
         Diagnostics.Write("started", "version=" + typeof(FolderAppContext).Assembly.GetName().Version + "; elevated=" + StartupSettings.IsAdministrator() + "; hooks=" + _hooks.Count);
         Localizer.Changed += ReplaceMenus;
@@ -120,6 +134,8 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         _problemMenu = new ToolStripMenuItem { Name = "AppProblem", Available = false };
         _problemMenu.Click += (_, _) => ShowSettings();
         _problemLine = new ToolStripSeparator { Available = false };
+        _updateMenu = new ToolStripMenuItem { Name = "NewVersion", Available = false };
+        _updateMenu.Click += (_, _) => OpenDownloadPage();
         _enabledMenu = new ToolStripMenuItem(Localizer.T("Geçiş satırını göster")) { Name = "ShowRow", Checked = _enabled, CheckOnClick = false };
         _enabledMenu.Click += (_, _) => SetEnabled(!_enabled);
         var settings = new ToolStripMenuItem(Localizer.T("Ayarlar…")) { Name = "AppSettings" };
@@ -129,11 +145,41 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         var menu = new ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
         AppTheme.Style(menu);
         menu.Opening += (_, _) => ResetAutomatic();
-        menu.Items.AddRange([_problemMenu, _problemLine, _enabledMenu, settings, new ToolStripSeparator(), exit]);
+        menu.Items.AddRange([_problemMenu, _problemLine, _updateMenu, _enabledMenu, settings, new ToolStripSeparator(), exit]);
         AppTheme.Space(menu);
         menu.RightToLeft = Localizer.IsRtl ? RightToLeft.Yes : RightToLeft.No;
-        ShowProblem();
+        ShowProblem(); ShowNewVersion();
         return menu;
+    }
+
+    // Someone whose choice cannot be read may have turned the check off.
+    private bool ChecksForUpdates => _preferences.Readable && _preferences.Current.UpdateCheckEnabled;
+    private Version? NewVersion => ChecksForUpdates ? _updates?.Available : null;
+    private void ShowNewVersion()
+    {
+        var version = NewVersion;
+        _updateMenu.Text = version is null ? "" : Localizer.F("HopFolder {0} sürümünü indir", version.ToString(3));
+        _updateMenu.Available = version is not null;
+    }
+
+    internal async Task CheckForUpdate()
+    {
+        if (_disposed || _updates is null || !ChecksForUpdates) return;
+        await _updates.Check(_lifetime.Token);
+        // The setting can be turned off, or the application closed, while the answer is on its way.
+        if (_disposed) return;
+        ShowNewVersion(); _settingsWindow?.RefreshState();
+        if (NewVersion is not { } version || !_updates.Announce()) return;
+        _noticeIsUpdate = true;
+        _tray.BalloonTipTitle = Localizer.F("HopFolder {0} çıktı.", version.ToString(3)); _tray.BalloonTipText = Localizer.T("İndirme sayfasını açmak için tıklayın.");
+        _tray.BalloonTipIcon = ToolTipIcon.Info; _tray.ShowBalloonTip(8000);
+    }
+    public void OpenDownloadPage() { if (NewVersion is { } version) OpenPage(UpdateCheck.PageOf(version)); }
+    private static void ShowInBrowser(string address)
+    {
+        // Explorer hands the address to the browser of the person who is signed in, also when this application runs as administrator.
+        try { using var process = Process.Start(new ProcessStartInfo(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe"), address) { UseShellExecute = false }); }
+        catch (Exception e) { Diagnostics.WriteError("download-page", "explorer", e); }
     }
 
     /// <summary>The tray menu mentions the state of the program only when something is wrong.</summary>
@@ -186,7 +232,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         return new(_enabled, state.AutoSwitchEnabled, state.HistoryEnabled, StartupSettings.IsEnabled(),
             _foregroundHookAvailable, _shortcut.Binding, state.Favorites, state.Recent.Length,
             _selected is not null && SourceSelection.IsLive(_selected) ? _selected : null,
-            Localizer.Message(_preferences.Error ?? _settingsError), state.Language);
+            Localizer.Message(_preferences.Error ?? _settingsError), state.Language, ChecksForUpdates, NewVersion);
     }
     public string? SetLanguage(string code)
     {
@@ -212,6 +258,12 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         QueueUpdate(); return error;
     }
     public string? SetStartup(bool value) => _startupAction.Apply(value);
+    public string? SetUpdateCheck(bool value)
+    {
+        _preferences.SetUpdateCheck(value, out var error); ShowNewVersion();
+        if (value && error is null) _ = CheckForUpdate();
+        return error;
+    }
     public string? SetShortcut(ShortcutBinding value) => ApplyShortcut(value);
     public string? ClearHistory() { _preferences.ClearHistory(out var error); QueueUpdate(); return error; }
     public string? AddCurrentFavorite()
@@ -662,7 +714,7 @@ internal sealed class FolderAppContext : ApplicationContext, IAppSettings
         {
             _disposed = true; _lifetime.Cancel(); _navigation?.Cancel();
             Localizer.Changed -= ReplaceMenus; AppTheme.Changed -= ReplaceMenus;
-            _timer.Stop(); _timer.Dispose();
+            _timer.Stop(); _timer.Dispose(); _updateTimer.Dispose();
             foreach (var hook in _hooks) Native.UnhookWinEvent(hook);
             _recency.Clear();
             _settingsWindow?.Dispose();

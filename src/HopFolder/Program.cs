@@ -45,7 +45,8 @@ internal static class Program
                 else Diagnostics.Write("unhandled", e.ExceptionObject.GetType().Name);
             };
             bool firstRun = FirstRun.Prepare(ProfilePaths.DirectoryPath, CultureInfo.CurrentUICulture);
-            using var context = new FolderAppContext(firstRun: firstRun);
+            using var context = new FolderAppContext(firstRun: firstRun,
+                updates: new UpdateCheck(Path.Combine(ProfilePaths.DirectoryPath, "update.json"), UpdateCheck.Installed));
             Application.Run(context);
         }
         finally { single.ReleaseMutex(); }

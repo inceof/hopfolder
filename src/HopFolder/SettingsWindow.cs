@@ -11,8 +11,8 @@ internal sealed class SettingsWindow : Form
     private readonly Label error = new() { Name = "SettingsError", AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(20, 12, 20, 2), AccessibleRole = AccessibleRole.Alert, Visible = false };
     private readonly Dictionary<string, ToggleSwitch> switches = [];
     private readonly ContextMenuStrip commands = new();
-    private Label shortcutValue = null!, recentCount = null!;
-    private Button clearHistory = null!, addFavorite = null!, chooseFavorite = null!;
+    private Label shortcutValue = null!, recentCount = null!, updateState = null!;
+    private Button clearHistory = null!, download = null!, addFavorite = null!, chooseFavorite = null!;
     private TableLayoutPanel favorites = null!;
     private ComboBox language = null!;
     private string? favoriteFingerprint;
@@ -61,12 +61,8 @@ internal sealed class SettingsWindow : Form
         Add(general, SwitchRow("enabled", Localizer.T("Geçiş satırını göster"), "", actions.SetEnabled));
         Add(general, SwitchRow("automatic", Localizer.T("Dosya Gezgini’nden dönünce otomatik geç"), Localizer.T("Son baktığınız klasöre kendiliğinden geçer."), actions.SetAutomatic));
         var history = SwitchRow("history", Localizer.T("Son klasörleri hatırla"), " ", actions.SetHistory);
-        recentCount = history.Controls.Find("RowDescription", true).OfType<Label>().Single(); recentCount.Name = "RecentCount";
         clearHistory = Link(Localizer.T("Temizle"), "ClearHistory", () => { Apply(actions.ClearHistory()); switches["history"].Select(); });
-        var detail = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty };
-        var texts = (TableLayoutPanel)recentCount.Parent!; texts.Controls.Remove(recentCount);
-        recentCount.Dock = DockStyle.None; recentCount.Margin = Padding.Empty; recentCount.Anchor = clearHistory.Anchor = AnchorStyles.Left; recentCount.MaximumSize = new Size(245, 0);
-        detail.Controls.Add(recentCount, 0, 0); detail.Controls.Add(clearHistory, 1, 0); texts.Controls.Add(detail);
+        recentCount = LinkedDetail(history, "RecentCount", clearHistory);
         Add(general, history);
         Add(general, SwitchRow("startup", Localizer.T("Windows ile başlat"), "", actions.SetStartup));
         Add(content, general);
@@ -89,6 +85,10 @@ internal sealed class SettingsWindow : Form
         change.Margin = Padding.Empty; shortcut.Controls.Add(shortcutValue, 0, 0); shortcut.Controls.Add(change, 1, 0);
         Add(other, Row(Localizer.T("Kısayol"), "", shortcut));
         Add(other, LanguageRow());
+        var updates = SwitchRow("updates", Localizer.T("Yeni sürüm çıkınca haber ver"), " ", actions.SetUpdateCheck);
+        download = Link(Localizer.T("İndir"), "DownloadUpdate", actions.OpenDownloadPage);
+        updateState = LinkedDetail(updates, "UpdateState", download);
+        Add(other, updates);
         var trouble = IconButton(UiIcon.Chevron, "Troubleshooting", Localizer.T("Sorun giderme"));
         trouble.Click += (_, _) => ShowCommands(trouble,
             Command("OpenDiagnostics", Localizer.T("Tanılama kaydını aç"), actions.OpenDiagnostics),
@@ -198,6 +198,16 @@ internal sealed class SettingsWindow : Form
         toggle.Click += (_, _) => Apply(change(!toggle.Checked)); switches[key] = toggle;
         return Row(title, detail, toggle);
     }
+    /// <summary>Puts a link behind the description of a row and returns the description.</summary>
+    private static Label LinkedDetail(Control row, string name, Button link)
+    {
+        var text = row.Controls.Find("RowDescription", true).OfType<Label>().Single(); text.Name = name;
+        var detail = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = Padding.Empty };
+        var texts = (TableLayoutPanel)text.Parent!; texts.Controls.Remove(text);
+        text.Dock = DockStyle.None; text.Margin = Padding.Empty; text.Anchor = link.Anchor = AnchorStyles.Left; text.MaximumSize = new Size(245, 0);
+        detail.Controls.Add(text, 0, 0); detail.Controls.Add(link, 1, 0); texts.Controls.Add(detail);
+        return text;
+    }
     private static ToolStripMenuItem Command(string name, string text, Action click, bool enabled = true)
     {
         var item = new ToolStripMenuItem(text) { Name = name, Enabled = enabled };
@@ -258,12 +268,15 @@ internal sealed class SettingsWindow : Form
         changingLanguage = false;
         foreach (var item in switches)
         {
-            item.Value.Checked = item.Key switch { "enabled" => state.Enabled, "automatic" => state.Automatic, "history" => state.History, _ => state.Startup };
+            item.Value.Checked = item.Key switch { "enabled" => state.Enabled, "automatic" => state.Automatic, "history" => state.History, "updates" => state.UpdateCheck, _ => state.Startup };
             if (item.Key == "automatic") item.Value.Enabled = state.AutomaticAvailable;
         }
         shortcutValue.Text = state.Shortcut.DisplayText;
         recentCount.Text = state.RecentCount == 0 ? Localizer.T("Kaydedilmiş klasör yok.") : Localizer.F("{0} kayıt var. Kapatınca silinmez.", state.RecentCount);
         clearHistory.Visible = clearHistory.Enabled = state.RecentCount > 0;
+        updateState.Text = state.NewVersion is { } version ? Localizer.F("HopFolder {0} çıktı.", version.ToString(3))
+            : Localizer.F(state.UpdateCheck ? "Her gün GitHub’a bakar. Sürümünüz: {0}" : "Sürümünüz: {0}", UpdateCheck.Installed.ToString(3));
+        download.Visible = download.Enabled = state.NewVersion is not null;
         if (state.Warning is not null && string.IsNullOrEmpty(error.Text)) { error.Text = state.Warning; error.Visible = true; }
         addFavorite.Enabled = state.CurrentFolder is not null && !state.Favorites.Any(f => string.Equals(f.Path, state.CurrentFolder.Path, StringComparison.OrdinalIgnoreCase));
         addFavorite.AccessibleDescription = state.CurrentFolder?.Path ?? Localizer.T("Açık bir Explorer klasörü bulunamadı.");
