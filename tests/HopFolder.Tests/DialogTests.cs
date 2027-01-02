@@ -13,6 +13,7 @@ internal static class DialogTests
         FolderPickers(check);
         BackgroundTabs(check);
         Named(check);
+        SlowDialogs(check);
     }
 
     private static void Named(Action<string, Func<bool>> check)
@@ -46,6 +47,59 @@ internal static class DialogTests
             DestroyWindow(name); return !target.IsCurrent(false) && !target.IsRearranging(false);
         }));
     }
+    private static void SlowDialogs(Action<string, Func<bool>> check)
+    {
+        check("a dialog that is busy after the switch has not changed its filename or file type", () => WithSlowDialog((dialog, target) =>
+        {
+            dialog.Post(() => Thread.Sleep(900));
+            return Wait(DialogNavigator.KeptAsync(target, "rapor-Çınar", 1, default)) == (true, true);
+        }));
+        check("a filename or file type that really changed is still reported at once", () => WithSlowDialog((dialog, target) =>
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            return Wait(DialogNavigator.KeptAsync(target, "başka", 1, default)) == (false, true) &&
+                Wait(DialogNavigator.KeptAsync(target, "rapor-Çınar", 0, default)) == (true, false) && watch.ElapsedMilliseconds < 1000;
+        }));
+        check("a dialog that needs three seconds to open the folder is waited for", () => WithSlowDialog((dialog, target) =>
+        {
+            _ = Task.Delay(3000).ContinueWith(_ => dialog.Folder = Before);
+            return Wait(DialogNavigator.ReachedAsync(target, Before, () => true, default)) == (true, Before);
+        }));
+        check("the longer wait for a slow dialog ends when the person does something else", () => WithSlowDialog((_, target) =>
+        {
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            return Wait(DialogNavigator.ReachedAsync(target, Before, () => false, default)) == (false, After) && watch.ElapsedMilliseconds < 3000;
+        }));
+    }
+    private static T Wait<T>(Task<T> task) => task.WaitAsync(TimeSpan.FromSeconds(15)).GetAwaiter().GetResult();
+
+    /// <summary>A dialog on its own thread, as in another program: it can be busy while the app asks it something.</summary>
+    private static bool WithSlowDialog(Func<FakeDialog, DialogTarget, bool> test)
+    {
+        FakeDialog? dialog = null; DialogTarget? target = null; Exception? error = null;
+        using var ready = new ManualResetEventSlim();
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                using var window = new FakeDialog(After); using var invoker = new Control(); _ = invoker.Handle;
+                Native.SetText(window.Add("Edit", window.Handle, 1148), "rapor-Çınar");
+                nint types = window.Add("ComboBox", window.Handle, 1136);
+                foreach (string type in new[] { "Metin", "Tümü" }) SendText(types, 0x143, 0, type);
+                Native.SendMessageTimeout(types, 0x14E, 1, 0, 2, 250, out _);
+                window.Post = action => invoker.BeginInvoke(action);
+                target = DialogTarget.Detect(window.Handle); dialog = window; ready.Set();
+                Application.Run();
+            }
+            catch (Exception e) { error = e; ready.Set(); }
+        }) { IsBackground = true };
+        thread.SetApartmentState(ApartmentState.STA); thread.Start(); ready.Wait();
+        if (error is not null) throw new Exception("The slow dialog could not be built", error);
+        try { return test(dialog!, target!); }
+        finally { dialog!.Post(Application.ExitThread); thread.Join(5000); }
+    }
+    [DllImport("user32.dll", EntryPoint = "SendMessageW", CharSet = CharSet.Unicode)] private static extern nint SendText(nint window, uint message, nint first, string text);
+
     private static string ShellName(string path) { var info = new FILEINFO(); SHGetFileInfo(path, 0, ref info, Marshal.SizeOf<FILEINFO>(), 0x200); return info.Name; }
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)] private struct FILEINFO
     {
@@ -266,6 +320,7 @@ internal static class DialogTests
         private readonly List<ReliabilityTests.NativeWindowProbe> parts = [];
         private readonly nint location;
         internal nint Handle => parts[0].Handle;
+        internal Action<Action> Post { get; set; } = action => action();
         internal string Folder { set => Native.SetText(location, "Adres: " + value); }
         internal FakeDialog(string folder)
         {

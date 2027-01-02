@@ -69,23 +69,24 @@ internal static class DialogNavigator
                 return Fail("input-changed", Localizer.T("Yeni bir kullanıcı hareketi algılandı; geçiş durduruldu."));
             if (!Native.KeysWithStamp(out uint enterStamp, (0x0D, false), (0x0D, true)))
                 return Fail("enter-blocked", Localizer.T("Windows klasör geçişine izin vermedi."));
-            string? actual = null;
-            var reached = await WaitUntil(() =>
-            {
-                actual = target.CurrentFolder();
-                return string.Equals(actual, path, StringComparison.OrdinalIgnoreCase);
-            }, target, 2200, token);
+            var (reached, actual) = await ReachedAsync(target, path, () => input.Unchanged(inputEpoch), token);
             if (!reached) return Fail("navigation-unverified", Localizer.T("Klasör geçişi doğrulanamadı. Konumu kontrol edin.")) with { ActualFolder = actual };
-            bool filenameSame = filename is null || (Native.IsChild(target.Handle, target.FilenameEdit) &&
-                Native.TryReadText(target.FilenameEdit, out var now) && string.Equals(now, filename, StringComparison.Ordinal));
-            bool filterSame = filter is null || target.FilterIndex() == filter;
+            var (filenameSame, filterSame) = await KeptAsync(target, filename, filter, token);
             if (!filenameSame || !filterSame)
                 return new(false, "dialog-state-changed", Localizer.T("Dosya adı veya dosya türü değişti; kontrol edin."), actual,
                     filename is null ? null : filenameSame, filter is null ? null : filterSame);
             // A folder picker writes the new name into its box a moment later and would clear the restored selection.
             if (interaction is { FolderBox: true })
-                await WaitUntil(() => Native.TryReadText(interaction.Edit, out var name) && name != folderName, target, 300, token);
+                await WaitUntil(() => Native.TryReadText(interaction.Edit, out var name) && name != folderName, target, 300, token, requireForeground: false);
             var restored = DialogInteraction.TryRestore(target, interaction, edit, input, inputEpoch, enterStamp, token);
+            // While it finishes, the dialog can take the focus back, have its filename box off or lose the front for a moment.
+            var finishing = Stopwatch.StartNew();
+            while (restored == InteractionRestore.Skipped && finishing.ElapsedMilliseconds < 500 && !token.IsCancellationRequested &&
+                input.Unchanged(inputEpoch) && target.IsRearranging(requireForeground: false) && Native.Focus(target.ThreadId) != interaction!.Edit)
+            {
+                await Task.Delay(20);
+                restored = DialogInteraction.TryRestore(target, interaction, edit, input, inputEpoch, enterStamp, token);
+            }
             return new(true, "ok", restored == InteractionRestore.Skipped
                 ? Localizer.T("Klasöre geçildi; yeni etkileşime müdahale edilmedi.") : Localizer.T("Klasöre geçildi."),
                 actual, filename is null ? null : true, filter is null ? null : true, restored);
@@ -96,14 +97,39 @@ internal static class DialogNavigator
         }
     }
 
-    private static async Task<bool> WaitUntil(Func<bool> condition, DialogTarget target, int limitMs, CancellationToken token)
+    // These two only look, after the last key was sent. Another window may come to the front for
+    // a moment while the dialog opens the folder; that says nothing about the result.
+    internal static async Task<(bool Reached, string? Actual)> ReachedAsync(DialogTarget target, string path, Func<bool> untouched,
+        CancellationToken token)
+    {
+        string? actual = null;
+        bool there() => string.Equals(actual = target.CurrentFolder(), path, StringComparison.OrdinalIgnoreCase);
+        bool reached = await WaitUntil(there, target, 2200, token, requireForeground: false);
+        // A slow disk or a busy dialog can need longer. Keep waiting unless the person has gone on.
+        if (!reached && untouched())
+            reached = await WaitUntil(() => there() || !untouched(), target, 6000, token, requireForeground: false) && there();
+        return (reached, actual);
+    }
+
+    internal static async Task<(bool Filename, bool Filter)> KeptAsync(DialogTarget target, string? filename, int? filter,
+        CancellationToken token)
+    {
+        // The address changes before the dialog has finished and can answer again. No answer yet is not a changed name.
+        string? name = null; int? type = null;
+        await WaitUntil(() =>
+            (filename is null || (name = Native.TryReadText(target.FilenameEdit, out var now) ? now : null) is not null) &&
+            (filter is null || (type = target.FilterIndex()) is not null), target, 5000, token, requireForeground: false);
+        return (name == filename, type == filter);
+    }
+
+    private static async Task<bool> WaitUntil(Func<bool> condition, DialogTarget target, int limitMs, CancellationToken token, bool requireForeground = true)
     {
         var timer = Stopwatch.StartNew();
         while (timer.ElapsedMilliseconds < limitMs)
         {
             token.ThrowIfCancellationRequested();
-            bool current = target.IsCurrent();
-            if (!current && !target.IsRearranging()) return false;
+            bool current = target.IsCurrent(requireForeground);
+            if (!current && !target.IsRearranging(requireForeground)) return false;
             if (current && condition()) return true;
             await Task.Delay(20, token);
         }
